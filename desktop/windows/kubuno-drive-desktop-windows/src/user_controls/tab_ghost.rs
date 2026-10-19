@@ -9,7 +9,7 @@
 
 use windows::core::{Result, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, LoadCursorW, RegisterClassExW, SetWindowPos,
@@ -166,7 +166,9 @@ impl TabGhostWindow {
         let ctx = &self.renderer.d2d_context;
         unsafe {
             ctx.BeginDraw();
-            ctx.Clear(Some(&D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }));
+            let clear: windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F =
+                D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }.into();
+            ctx.Clear(Some(&clear));
             if let Ok(painter) = crate::ui::Painter::new(&self.renderer, theme) {
                 painter.set_scale(scale);
                 let body = Rect::new(0.0, 0.0, GHOST_W, GHOST_H);

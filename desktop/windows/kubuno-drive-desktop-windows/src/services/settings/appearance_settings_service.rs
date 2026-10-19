@@ -7,7 +7,7 @@
 use super::{get, STANDARD_FONT};
 
 /// Parses "#AARRGGBB" / "#RRGGBB" into non-premultiplied float RGBA.
-pub fn parse_color(hex: &str) -> Option<windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F> {
+pub fn parse_color(hex: &str) -> Option<kubuno_drive_desktop_app_controls::gfx::Color> {
     let hex = hex.strip_prefix('#')?;
     let (a, rgb) = match hex.len() {
         8 => (u8::from_str_radix(&hex[0..2], 16).ok()?, &hex[2..]),
@@ -17,7 +17,7 @@ pub fn parse_color(hex: &str) -> Option<windows::Win32::Graphics::Direct2D::Comm
     let r = u8::from_str_radix(&rgb[0..2], 16).ok()?;
     let g = u8::from_str_radix(&rgb[2..4], 16).ok()?;
     let b = u8::from_str_radix(&rgb[4..6], 16).ok()?;
-    Some(windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F {
+    Some(kubuno_drive_desktop_app_controls::gfx::Color {
         r: r as f32 / 255.0,
         g: g as f32 / 255.0,
         b: b as f32 / 255.0,

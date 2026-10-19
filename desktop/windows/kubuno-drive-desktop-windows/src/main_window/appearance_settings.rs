@@ -93,7 +93,7 @@ impl MainWindow {
                     let current = crate::services::settings::parse_color(
                         &crate::services::settings::get().app_theme_background_color,
                     )
-                    .unwrap_or(windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F {
+                    .unwrap_or(kubuno_drive_desktop_app_controls::gfx::Color {
                         r: 0.0,
                         g: 0.0,
                         b: 0.0,

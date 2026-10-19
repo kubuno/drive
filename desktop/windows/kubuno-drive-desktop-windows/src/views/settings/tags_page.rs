@@ -29,7 +29,7 @@ pub fn rows(s: &AppSettings, expanded: &[bool; 4]) -> Vec<SettingsRow> {
     if expanded[EXP_TAGS] {
         for (i, tag) in s.file_tags.iter().enumerate() {
             let color = crate::services::settings::parse_color(&tag.color).unwrap_or(
-                windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F {
+                kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F {
                     r: 0.62,
                     g: 0.64,
                     b: 0.63,

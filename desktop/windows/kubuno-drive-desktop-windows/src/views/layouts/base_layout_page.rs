@@ -8,7 +8,7 @@
 //! Rust counterpart; `draw_other_pane` (dual-pane pane) is shell infra with
 //! no 1:1 `.cs` file (port-only).
 
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 use windows::Win32::Graphics::Direct2D::D2D1_ANTIALIAS_MODE_PER_PRIMITIVE;
 
 use crate::services::storage::IconCache;

@@ -120,11 +120,12 @@ impl MainWindow {
             renderer.d2d_context.BeginDraw();
             // A transparent clear lets the Mica backdrop show through; when
             // no backdrop is available, fall back to an opaque background.
-            let clear = if self.backdrop_available {
-                windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
+            let clear: windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F = if self.backdrop_available {
+                kubuno_drive_desktop_app_controls::gfx::Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
             } else {
                 self.theme.window_background
-            };
+            }
+            .into();
             renderer.d2d_context.Clear(Some(&clear));
 
             let ops: Vec<String> = self
@@ -167,7 +168,7 @@ impl MainWindow {
     }
 
     /// Loads/caches the Appearance background image for the current device.
-    pub(crate) fn ensure_bg_image(&mut self) -> Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1> {
+    pub(crate) fn ensure_bg_image(&mut self) -> Option<kubuno_drive_desktop_app_controls::gfx::Image> {
         let src = crate::services::settings::get().app_theme_background_image_source;
         if src.is_empty() {
             self.bg_image = None;

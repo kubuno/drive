@@ -223,7 +223,7 @@ pub struct MainWindow {
     /// cancels the previous one; filters out late WM_APP batches).
     search_generation: u64,
     /// Cached background image (AppThemeBackgroundImageSource → bitmap).
-    bg_image: Option<(String, Option<windows::Win32::Graphics::Direct2D::ID2D1Bitmap1>)>,
+    bg_image: Option<(String, Option<kubuno_drive_desktop_app_controls::gfx::Image>)>,
     /// Locations of closed tabs, most recent last (ReopenClosedTab).
     closed_tabs: Vec<Location>,
     /// Acrylic popup windows hosting the open flyout: [0] main panel,

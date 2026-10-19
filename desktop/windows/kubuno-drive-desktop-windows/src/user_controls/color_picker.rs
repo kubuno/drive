@@ -31,7 +31,7 @@ use kubuno_desktop_ui::color::{
     hue_from_point, js_round, Color, ColorMode, ColorPicker, Hsv, PickerLayout, PickerPart, Rgb, Scheme, SvShape,
 };
 use kubuno_desktop_ui::{Widget, WidgetState};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 
 use crate::ui::{Painter, Rect};
 

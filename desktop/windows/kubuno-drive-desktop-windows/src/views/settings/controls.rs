@@ -10,7 +10,7 @@ use kubuno_desktop_ui::display::Badge;
 use kubuno_desktop_ui::editors::Dropdown;
 use kubuno_desktop_ui::feedback::{Callout, CalloutVariant};
 use kubuno_desktop_ui::{Canvas, Widget, WidgetState};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 
 use crate::ui::{Hot, Painter, Rect, UiState};
 
@@ -649,7 +649,7 @@ impl Painter<'_> {
                         &zone,
                         &f.body,
                         &t.text_secondary,
-                        windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING,
+                        kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_TRAILING,
                     );
                 }
                 Control::Shortcut(tokens) => {
@@ -762,7 +762,7 @@ impl Painter<'_> {
             &rect,
             &self.renderer.formats.body,
             &color,
-            windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING,
+            kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_TRAILING,
         );
     }
 

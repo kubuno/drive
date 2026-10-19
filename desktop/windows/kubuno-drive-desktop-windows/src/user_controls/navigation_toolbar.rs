@@ -214,7 +214,7 @@ impl Painter<'_> {
                     }
                     sink.Close()?;
                     self.ctx
-                        .FillGeometry(&geometry, self.set_color(&t.tab_active_background), None);
+                        .FillGeometry(&geometry, self.set_color(&t.tab_active_background.into()), None);
 
                     // Dragged: its own surface, faded, floating over the strip.
                     if let Some(tab) = active_tab.filter(|_| dragging_active) {
@@ -224,7 +224,7 @@ impl Painter<'_> {
                         self.add_tab_figure(&sink, tab, 0.0);
                         sink.Close()?;
                         let color = crate::ui::fade(&t.tab_active_background, TAB_DRAG_OPACITY);
-                        self.ctx.FillGeometry(&lifted, self.set_color(&color), None);
+                        self.ctx.FillGeometry(&lifted, self.set_color(&color.into()), None);
                     }
                 }
                 Ok(())
@@ -392,7 +392,7 @@ impl Painter<'_> {
     /// per operation - showing a ring at a made-up value would betray
     /// fidelity. The ring will follow once the worker reports real progress.
     fn draw_status_center_button(&self, layout: &Layout, state: &UiState) {
-        use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+        use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
         let t = self.theme;
         let Some(rect) = &layout.status_center_button else { return };
         if state.hot == Some(Hot::StatusCenter) || state.status_center_open {

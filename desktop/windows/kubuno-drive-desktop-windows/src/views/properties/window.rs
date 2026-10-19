@@ -16,7 +16,7 @@
 
 use windows::core::{Result, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 use windows::Win32::Graphics::Dwm::{
     DwmDefWindowProc, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_CAPTION_COLOR,
     DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWM_SYSTEMBACKDROP_TYPE,
@@ -319,11 +319,12 @@ impl FilesPropertiesWindow {
         let theme = &self.theme;
         unsafe {
             ctx.BeginDraw();
-            let clear = if self.backdrop_available {
+            let clear: windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F = if self.backdrop_available {
                 D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
             } else {
                 theme.window_background
-            };
+            }
+            .into();
             ctx.Clear(Some(&clear));
         }
         if let Ok(p) = Painter::new(renderer, theme) {

@@ -3,8 +3,8 @@
 //! content preview, name, property rows, tags stub, and Properties button.
 
 use kubuno_drive_desktop_app_controls::themes::shape;
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
-use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_LEADING;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_LEADING;
 
 use crate::services::storage::IconCache;
 use crate::view_models::shell_view_model::Location;
@@ -103,7 +103,7 @@ impl Painter<'_> {
                 let size_px = (size * scale).round() as i32;
                 match icons.get_thumbnail(&path, size_px) {
                     Some(bitmap) => self.image(bitmap, &area, size),
-                    None => self.image(&self.renderer.images.folder, &area, 140.0),
+                    None => self.embedded_image(&self.renderer.images.folder, &area, 140.0),
                 }
             } else if fe::is_text_file(n) || fe::is_markdown_file(n) || fe::is_html_file(n) {
                 let excerpt = std::fs::read(&path)
@@ -403,7 +403,7 @@ impl Painter<'_> {
             &row1,
             &f.body_strong,
             &t.text_secondary,
-            windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING,
+            kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_TRAILING,
         );
         let row2 = Rect::new(pane.left + 12.0, top + 116.0, pane.right - 12.0, top + 138.0);
         self.text(tr("Available"), &row2, &f.body, &t.text_primary, false);
@@ -412,7 +412,7 @@ impl Painter<'_> {
             &row2,
             &f.body,
             &t.text_secondary,
-            windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING,
+            kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_TRAILING,
         );
         top + 138.0
     }

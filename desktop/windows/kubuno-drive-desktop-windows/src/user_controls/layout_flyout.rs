@@ -197,7 +197,7 @@ impl Painter<'_> {
                 &label,
                 &f.caption,
                 &fg,
-                windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_CENTER,
+                kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_CENTER,
             );
         }
 

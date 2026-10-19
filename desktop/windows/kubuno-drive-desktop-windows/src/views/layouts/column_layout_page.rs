@@ -55,7 +55,7 @@ impl Painter<'_> {
             let size_px = (icon_dip * scale).round() as i32;
             match icons.get(&entry.path, size_px) {
                 Some(b) => self.image(b, &icon_rect, icon_dip),
-                None if entry.is_dir => self.image(&self.renderer.images.folder, &icon_rect, icon_dip),
+                None if entry.is_dir => self.embedded_image(&self.renderer.images.folder, &icon_rect, icon_dip),
                 None => {
                     let (glyph, color) = super::file_glyph(&entry.name, entry.is_dir);
                     self.text(glyph, &icon_rect, &f.icon_small, &color.unwrap_or(t.text_secondary), true);

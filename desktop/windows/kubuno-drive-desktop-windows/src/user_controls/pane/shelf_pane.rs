@@ -9,7 +9,7 @@
 //! "Shelf" ThemedIcon geometry - the port doesn't embed the SVG yet.
 
 use kubuno_drive_desktop_app_controls::themes::shape;
-use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_CENTER;
+use kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_CENTER;
 
 use crate::ui::{Hot, Layout, Painter, Rect, UiState};
 use crate::services::storage::IconCache;
@@ -68,7 +68,7 @@ impl Painter<'_> {
                 Some(bmp) => self.image(bmp, &icon, 16.0),
                 None => {
                     let _ = is_dir;
-                    self.image(&self.renderer.images.folder, &icon, 16.0)
+                    self.embedded_image(&self.renderer.images.folder, &icon, 16.0)
                 }
             }
 

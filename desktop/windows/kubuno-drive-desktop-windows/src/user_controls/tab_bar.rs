@@ -207,7 +207,7 @@ impl Painter<'_> {
     /// 10px Segoe Fluent Icons glyph, gray hover for min/max, RED for
     /// close (white glyph). Grayed out when the window has lost focus.
     fn draw_caption_buttons(&self, layout: &Layout, state: &UiState, scale: f32) {
-        use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+        use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
         let t = self.theme;
         let f = &self.renderer.formats;
         // Glyph dimmed when the window is inactive (like WinUI/DWM).

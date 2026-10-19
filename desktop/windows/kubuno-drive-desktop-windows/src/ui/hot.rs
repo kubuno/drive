@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use windows::core::Result;
-use windows::Win32::Graphics::Direct2D::Common::{D2D1_COLOR_F, D2D_RECT_F};
+use windows::Win32::Graphics::Direct2D::Common::D2D_RECT_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 use windows::Win32::Graphics::Direct2D::{
     ID2D1Bitmap1, ID2D1DeviceContext, ID2D1SolidColorBrush, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
     D2D1_INTERPOLATION_MODE_LINEAR, D2D1_ROUNDED_RECT,

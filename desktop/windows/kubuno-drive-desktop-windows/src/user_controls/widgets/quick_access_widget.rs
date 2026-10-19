@@ -56,7 +56,7 @@ impl Painter<'_> {
             match self.shell_icon(icons, &item.path, ICON_CARD_DIP, scale) {
                 Some(bitmap) => self.image(bitmap, &icon_rect, 40.0),
                 None if item.kind == QuickAccessKind::Generic => {
-                    self.image(&self.renderer.images.folder, &icon_rect, 40.0)
+                    self.embedded_image(&self.renderer.images.folder, &icon_rect, 40.0)
                 }
                 None => {
                     let (glyph, color) = quick_access_glyph(item.kind);

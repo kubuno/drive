@@ -7,8 +7,8 @@
 //! context flyout.
 
 use kubuno_drive_desktop_app_controls::themes::shape;
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
-use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::DWRITE_TEXT_ALIGNMENT_TRAILING;
 
 use crate::ui::{Painter, Rect, GLYPH_CHEVRON_RIGHT};
 

@@ -4,7 +4,7 @@
 //! ShowTabActions / AddressBar / Toolbar / StatusBar cards.
 
 use kubuno_drive_desktop_app_controls::themes::shape::{height, radius};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 
 use crate::ui::{Hot, Layout, Painter, Rect, UiState};
 use crate::views::settings::controls as sc;
@@ -457,7 +457,7 @@ impl Painter<'_> {
         }
     }
 
-    fn text_centered(&self, s: &str, rect: &Rect, format: &windows::Win32::Graphics::DirectWrite::IDWriteTextFormat, color: &D2D1_COLOR_F) {
+    fn text_centered(&self, s: &str, rect: &Rect, format: &kubuno_drive_desktop_app_controls::compat::IDWriteTextFormat, color: &D2D1_COLOR_F) {
         self.text(s, rect, format, color, true);
     }
 

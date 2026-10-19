@@ -431,7 +431,7 @@ impl Painter<'_> {
     /// `--kb-shadow-window` (`0 6px 18px rgba(0,0,0,.24)`): approximated by
     /// stacked translucent fills, the same trick as `draw_card_shadow`.
     fn draw_window_shadow(&self, rect: &Rect, radius: f32) {
-        use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+        use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
         const STEPS: usize = 6;
         let Some(layer) = shape::SHADOW_WINDOW.first() else {
             return;
@@ -462,7 +462,7 @@ impl Painter<'_> {
         width: f32,
         height: f32,
     ) {
-        use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+        use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
         let t = self.theme;
         let f = &self.renderer.formats;
 
@@ -512,8 +512,8 @@ impl Painter<'_> {
         &self,
         rect: &Rect,
         label: &str,
-        color: &windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F,
-        hover: &windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F,
+        color: &kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F,
+        hover: &kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F,
         hot: bool,
     ) {
         if hot {
@@ -749,7 +749,7 @@ impl Painter<'_> {
         );
     }
 
-    fn text_center(&self, s: &str, rect: &Rect, color: &windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F) {
+    fn text_center(&self, s: &str, rect: &Rect, color: &kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F) {
         self.text(s, rect, &self.renderer.formats.body, color, true);
     }
 }

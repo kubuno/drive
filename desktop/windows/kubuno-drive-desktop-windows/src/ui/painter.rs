@@ -11,6 +11,7 @@ use windows::Win32::Graphics::DirectWrite::{
 };
 
 use crate::graphics::Renderer;
+use kubuno_drive_desktop_app_controls::gfx;
 use crate::services::storage::IconCache;
 use crate::data::items::HomeModel;
 use crate::view_models::shell_view_model::{Location, Tab, TabGroup};
@@ -66,15 +67,15 @@ impl<'a> Painter<'a> {
         Rect::new(self.px(rect.left), self.px(rect.top), self.px(rect.right), self.px(rect.bottom))
     }
 
-    pub(crate) fn fill_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    pub(crate) fn fill_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         let snapped = self.snap(rect);
         let rr = D2D1_ROUNDED_RECT { rect: snapped.d2d(), radiusX: radius, radiusY: radius };
-        unsafe { self.ctx.FillRoundedRectangle(&rr, self.set_color(color)) };
+        unsafe { self.ctx.FillRoundedRectangle(&rr, self.set_color(&(*color).into())) };
     }
 
     /// Fills a rect whose TOP corners only are rounded - the shape WinUI's
     /// `TopCornerRadiusFilterConverter` produces for a tab's TabContainer.
-    pub(crate) fn fill_top_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    pub(crate) fn fill_top_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         use windows::core::Interface;
         use windows::Win32::Graphics::Direct2D::Common::{
             D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED, D2D_SIZE_F,
@@ -107,7 +108,7 @@ impl<'a> Painter<'a> {
                 sink.AddLine(p(r.right, r.bottom));
                 sink.EndFigure(D2D1_FIGURE_END_CLOSED);
                 sink.Close()?;
-                self.ctx.FillGeometry(&geometry, self.set_color(color), None);
+                self.ctx.FillGeometry(&geometry, self.set_color(&(*color).into()), None);
             }
             Ok(())
         })()
@@ -120,7 +121,7 @@ impl<'a> Painter<'a> {
     /// Fills a rect whose ONLY top-right corner is rounded (the other three
     /// stay sharp) - the Close button hugs the window's rounded corner at
     /// top-right this way, without pulling away from the Maximize button to its left.
-    pub(crate) fn fill_top_right_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    pub(crate) fn fill_top_right_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         use windows::core::Interface;
         use windows::Win32::Graphics::Direct2D::Common::{
             D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED, D2D_SIZE_F,
@@ -153,7 +154,7 @@ impl<'a> Painter<'a> {
                 sink.AddLine(p(r.left, r.bottom));
                 sink.EndFigure(D2D1_FIGURE_END_CLOSED);
                 sink.Close()?;
-                self.ctx.FillGeometry(&geometry, self.set_color(color), None);
+                self.ctx.FillGeometry(&geometry, self.set_color(&(*color).into()), None);
             }
             Ok(())
         })()
@@ -163,7 +164,7 @@ impl<'a> Painter<'a> {
         }
     }
 
-    pub(crate) fn stroke_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    pub(crate) fn stroke_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         // Exactly one device pixel, centered on pixel centers: crisp borders
         // at any DPI scale instead of a blurry 2px halo.
         let s = self.scale.get().max(0.01);
@@ -174,17 +175,17 @@ impl<'a> Painter<'a> {
             self.px_center(rect.bottom - 1.0 / s),
         );
         let rr = D2D1_ROUNDED_RECT { rect: snapped.d2d(), radiusX: radius, radiusY: radius };
-        unsafe { self.ctx.DrawRoundedRectangle(&rr, self.set_color(color), 1.0 / s, None) };
+        unsafe { self.ctx.DrawRoundedRectangle(&rr, self.set_color(&(*color).into()), 1.0 / s, None) };
     }
 
     /// Rounded border at a given DIP thickness, drawn inward - the
     /// `ListViewItemPresenter`'s 2 DIP selection border
     /// (`GridViewItemSelectedBorderThickness`).
-    pub(crate) fn stroke_rounded_w(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F, width: f32) {
+    pub(crate) fn stroke_rounded_w(&self, rect: &Rect, radius: f32, color: &gfx::Color, width: f32) {
         let inset = width / 2.0;
         let r = Rect::new(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset);
         let rr = D2D1_ROUNDED_RECT { rect: r.d2d(), radiusX: radius - inset, radiusY: radius - inset };
-        unsafe { self.ctx.DrawRoundedRectangle(&rr, self.set_color(color), width, None) };
+        unsafe { self.ctx.DrawRoundedRectangle(&rr, self.set_color(&(*color).into()), width, None) };
     }
 
 
@@ -192,10 +193,17 @@ impl<'a> Painter<'a> {
         &self,
         text: &str,
         rect: &Rect,
-        format: &IDWriteTextFormat,
-        color: &D2D1_COLOR_F,
-        alignment: windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT,
+        format: &gfx::TextFormat,
+        color: &gfx::Color,
+        alignment: gfx::TextAlign,
     ) {
+        // Portable values resolved at the Direct2D boundary: the DirectWrite format from the
+        // renderer's cache, the alignment and colour converted to their Win32 counterparts. The
+        // body below is unchanged and keeps speaking the Direct2D types.
+        let Some(format) = self.renderer.dwrite_format(format) else { return };
+        let format = &format;
+        let alignment: windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT = alignment.into();
+        let color: &D2D1_COLOR_F = &(*color).into();
         unsafe {
             let _ = format.SetTextAlignment(alignment);
             let _ = format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -239,6 +247,15 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// Draws a PORTABLE image (an embedded Files bitmap, e.g. `renderer.images.folder`), resolving
+    /// it to its uploaded Direct2D bitmap through the renderer's cache. Shell icons stay on the
+    /// `&ID2D1Bitmap1` path above (the icon cache holds real bitmaps).
+    pub(crate) fn embedded_image(&self, image: &gfx::Image, rect: &Rect, size: f32) {
+        if let Some(bitmap) = self.renderer.bitmap(image) {
+            self.image_alpha(&bitmap, rect, size, 1.0);
+        }
+    }
+
     /// Draws the raw BGRA pixels the shell handed us for one of its own menu
     /// entries. Menus are short-lived and hold a couple of dozen 16×16 icons,
     /// so the upload happens per paint rather than through the icon cache
@@ -276,13 +293,13 @@ impl<'a> Painter<'a> {
         }
     }
 
-    pub(crate) fn text(&self, text: &str, rect: &Rect, format: &IDWriteTextFormat, color: &D2D1_COLOR_F, centered: bool) {
+    pub(crate) fn text(&self, text: &str, rect: &Rect, format: &gfx::TextFormat, color: &gfx::Color, centered: bool) {
         self.text_aligned(
             text,
             rect,
             format,
             color,
-            if centered { DWRITE_TEXT_ALIGNMENT_CENTER } else { DWRITE_TEXT_ALIGNMENT_LEADING },
+            if centered { gfx::TextAlign::Center } else { gfx::TextAlign::Leading },
         );
     }
 
@@ -293,13 +310,16 @@ impl<'a> Painter<'a> {
         &self,
         text: &str,
         rect: &Rect,
-        format: &IDWriteTextFormat,
-        color: &D2D1_COLOR_F,
+        format: &gfx::TextFormat,
+        color: &gfx::Color,
     ) {
         use windows::Win32::Graphics::DirectWrite::{
             DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER,
             DWRITE_WORD_WRAPPING_NO_WRAP,
         };
+        let Some(format) = self.renderer.dwrite_format(format) else { return };
+        let format = &format;
+        let color: &D2D1_COLOR_F = &(*color).into();
         unsafe {
             let _ = format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -339,13 +359,16 @@ impl<'a> Painter<'a> {
         &self,
         text: &str,
         rect: &Rect,
-        format: &IDWriteTextFormat,
-        color: &D2D1_COLOR_F,
+        format: &gfx::TextFormat,
+        color: &gfx::Color,
     ) {
         use windows::Win32::Graphics::DirectWrite::{
             DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER,
             DWRITE_WORD_WRAPPING_NO_WRAP,
         };
+        let Some(format) = self.renderer.dwrite_format(format) else { return };
+        let format = &format;
+        let color: &D2D1_COLOR_F = &(*color).into();
         unsafe {
             let _ = format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -388,14 +411,17 @@ impl<'a> Painter<'a> {
         &self,
         text: &str,
         rect: &Rect,
-        format: &IDWriteTextFormat,
-        color: &D2D1_COLOR_F,
+        format: &gfx::TextFormat,
+        color: &gfx::Color,
         max_lines: usize,
         centered: bool,
     ) {
         use windows::Win32::Graphics::DirectWrite::{
             IDWriteTextLayout, DWRITE_LINE_METRICS, DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
         };
+        let Some(format) = self.renderer.dwrite_format(format) else { return };
+        let format = &format;
+        let color: &D2D1_COLOR_F = &(*color).into();
         let max_lines = max_lines.max(1);
         let snapped = self.snap(rect);
         let width = (snapped.right - snapped.left).max(1.0);
@@ -630,21 +656,31 @@ impl<'a> Painter<'a> {
     /// (the icon isn't tinted). Painting only the `@base` layer gave just a
     /// FRAGMENT (the scissor blades for Cut, the rectangle's back for
     /// Copy…): all layers must be composited.
-    pub(crate) fn vector_icon(&self, name: &'static str, rect: &Rect, size: f32, color: &D2D1_COLOR_F) {
-        use windows::core::Interface;
-        let Ok(factory) = self.renderer.d2d_factory.cast::<windows::Win32::Graphics::Direct2D::ID2D1Factory>() else {
-            return;
-        };
+    /// Shared ThemedIcon pass: resolves each layer's geometry through the renderer's cache, applies
+    /// the layer's group transform composed with the icon's scale and placement, and fills or strokes
+    /// it in the colour `pick` returns (a fixed brand colour on the layer always wins). Mirrors the
+    /// framework's reference `D2dCanvas::vector` (app-controls `d2d.rs`), simplified for this painter
+    /// (no transform stack or extent tracking).
+    fn vector(
+        &self,
+        name: &'static str,
+        rect: &Rect,
+        size: f32,
+        pick: &dyn Fn(&kubuno_drive_desktop_app_controls::IconLayer) -> gfx::Color,
+    ) {
+        let stroke_style = self.renderer.round_stroke_style();
         let mut icons = self.renderer.vector_icons.borrow_mut();
-        let stroke_style = icons.stroke_style(&factory).cloned();
-        let Some((layers, viewbox)) = icons.get_layers(&factory, name) else {
+        let Some((layers, viewbox)) = icons.get_layers(name) else {
             return;
         };
         let k = size / viewbox;
         let left = self.px((rect.left + rect.right) / 2.0 - size / 2.0);
         let top = self.px((rect.top + rect.bottom) / 2.0 - size / 2.0);
         unsafe {
-            for layer in layers {
+            for (index, layer) in layers.iter().enumerate() {
+                let Some(geometry) = self.renderer.icon_geometry(name, index, layer) else {
+                    continue;
+                };
                 // The layer's group transform composed with the icon's scale and
                 // placement, so the path data stays exactly as extracted.
                 let [a, b, c2, d, e, f2] = layer.transform;
@@ -657,23 +693,28 @@ impl<'a> Painter<'a> {
                     M32: f2 * k + top,
                 };
                 self.ctx.SetTransform(&transform);
-                // A fixed brand colour (module logo) wins over the caller's.
-                let c = match layer.color {
-                    Some(brand) => brand,
-                    None => D2D1_COLOR_F { a: color.a * layer.opacity, ..*color },
-                };
-                let brush = self.set_color(&c);
+                // A fixed brand colour (module logo) wins over the caller's role.
+                let c = layer.color.unwrap_or_else(|| pick(layer));
+                let brush = self.set_color(&c.into());
                 match layer.stroke {
                     // Outlined (Lucide): width is in design units and scales
                     // with the geometry through the same matrix.
                     Some(width) => {
-                        self.ctx.DrawGeometry(&layer.geometry, brush, width, stroke_style.as_ref())
+                        self.ctx.DrawGeometry(&geometry, brush, width, stroke_style.as_ref())
                     }
-                    None => self.ctx.FillGeometry(&layer.geometry, brush, None),
+                    None => self.ctx.FillGeometry(&geometry, brush, None),
                 }
             }
             self.ctx.SetTransform(&windows_numerics::Matrix3x2::identity());
         }
+    }
+
+    pub(crate) fn vector_icon(&self, name: &'static str, rect: &Rect, size: f32, color: &gfx::Color) {
+        let color = *color;
+        self.vector(name, rect, size, &move |layer| gfx::Color {
+            a: color.a * layer.opacity,
+            ..color
+        });
     }
 
     /// MULTI-LAYER ThemedIcon: each `ThemedIconLayer` is painted with its
@@ -685,44 +726,31 @@ impl<'a> Painter<'a> {
         name: &'static str,
         rect: &Rect,
         size: f32,
-        fg: &D2D1_COLOR_F,
-        accent: &D2D1_COLOR_F,
+        fg: &gfx::Color,
+        accent: &gfx::Color,
     ) {
         use kubuno_drive_desktop_app_controls::LayerRole;
-        use windows::core::Interface;
-        let Ok(factory) = self.renderer.d2d_factory.cast::<windows::Win32::Graphics::Direct2D::ID2D1Factory>() else {
-            return;
-        };
+        let (fg, accent) = (*fg, *accent);
         // `AccentContrast` = the color that contrasts with the accent: white.
-        let contrast = D2D1_COLOR_F { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
-        let mut icons = self.renderer.vector_icons.borrow_mut();
-        let Some((layers, viewbox)) = icons.get_layers(&factory, name) else {
-            return;
-        };
-        let k = size / viewbox;
-        let left = self.px((rect.left + rect.right) / 2.0 - size / 2.0);
-        let top = self.px((rect.top + rect.bottom) / 2.0 - size / 2.0);
-        let transform = windows_numerics::Matrix3x2 { M11: k, M12: 0.0, M21: 0.0, M22: k, M31: left, M32: top };
-        unsafe {
-            self.ctx.SetTransform(&transform);
-            for layer in layers {
-                let base = match layer.role {
-                    LayerRole::Base => *fg,
-                    // `@alt` = the cutouts/hollows: INVERSE color at 40%
-                    // (ThemedIconAltColor), not the solid foreground.
-                    LayerRole::Alt => self.theme.icon_alt,
-                    LayerRole::Accent => *accent,
-                    LayerRole::AccentContrast => contrast,
-                };
-                let color = D2D1_COLOR_F { a: base.a * layer.opacity, ..base };
-                self.ctx.FillGeometry(&layer.geometry, self.set_color(&color), None);
-            }
-            self.ctx.SetTransform(&windows_numerics::Matrix3x2::identity());
-        }
+        let contrast = gfx::Color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
+        let icon_alt = self.theme.icon_alt;
+        self.vector(name, rect, size, &move |layer| {
+            let base = match layer.role {
+                LayerRole::Base => fg,
+                // `@alt` = the cutouts/hollows: INVERSE color at 40%
+                // (ThemedIconAltColor), not the solid foreground.
+                LayerRole::Alt => icon_alt,
+                LayerRole::Accent => accent,
+                LayerRole::AccentContrast => contrast,
+            };
+            gfx::Color { a: base.a * layer.opacity, ..base }
+        });
     }
 
     /// Exact text width via DirectWrite (for caret/selection positioning).
-    pub fn measure(&self, text: &str, format: &IDWriteTextFormat) -> f32 {
+    pub fn measure(&self, text: &str, format: &gfx::TextFormat) -> f32 {
+        let Some(format) = self.renderer.dwrite_format(format) else { return 0.0 };
+        let format = &format;
         let wide: Vec<u16> = text.encode_utf16().collect();
         unsafe {
             // A FINITE bound: with `f32::MAX`, DirectWrite « succeeds » but
@@ -748,7 +776,9 @@ impl<'a> Painter<'a> {
 
     /// Height of the text wrapped at `width` DIP (for the Details pane's
     /// variable-height rows - the original's TextWrapping="Wrap").
-    pub fn measure_height(&self, text: &str, format: &IDWriteTextFormat, width: f32) -> f32 {
+    pub fn measure_height(&self, text: &str, format: &gfx::TextFormat, width: f32) -> f32 {
+        let Some(format) = self.renderer.dwrite_format(format) else { return 0.0 };
+        let format = &format;
         let wide: Vec<u16> = text.encode_utf16().collect();
         unsafe {
             self.renderer
@@ -778,7 +808,7 @@ impl<'a> Painter<'a> {
         icons: &IconCache,
         dpi: f32,
         ops: &[String],
-        bg_image: Option<&ID2D1Bitmap1>,
+        bg_image: Option<&gfx::Image>,
     ) {
         let scale = dpi / 96.0;
         self.scale.set(scale);
@@ -911,23 +941,27 @@ impl<'a> Painter<'a> {
 
     /// Background image with the original's Opacity / ImageFit / alignment
     /// settings (AppearancePage "Image de fond").
-    fn draw_background_image(&self, bitmap: &ID2D1Bitmap1, layout: &Layout, s: &crate::services::settings::AppSettings) {
+    fn draw_background_image(&self, image: &gfx::Image, layout: &Layout, s: &crate::services::settings::AppSettings) {
         use crate::services::settings::{ImageFit, ImageHorizontalAlignment, ImageVerticalAlignment};
-        let size = unsafe { bitmap.GetSize() };
-        if size.width <= 0.0 || size.height <= 0.0 {
+        // The portable image resolved to its uploaded Direct2D bitmap at the boundary; its size in
+        // DIP comes from the image's resolution (what `ID2D1Bitmap1::GetSize` used to report).
+        let Some(bitmap) = self.renderer.bitmap(image) else { return };
+        let bitmap = &bitmap;
+        let (sw, sh) = image.size_dip();
+        if sw <= 0.0 || sh <= 0.0 {
             return;
         }
         let (cw, ch) = (layout.width, layout.height);
         let (dw, dh) = match s.app_theme_background_image_fit {
-            ImageFit::None => (size.width, size.height),
+            ImageFit::None => (sw, sh),
             ImageFit::Fill => (cw, ch),
             ImageFit::Uniform => {
-                let k = (cw / size.width).min(ch / size.height);
-                (size.width * k, size.height * k)
+                let k = (cw / sw).min(ch / sh);
+                (sw * k, sh * k)
             }
             ImageFit::UniformToFill => {
-                let k = (cw / size.width).max(ch / size.height);
-                (size.width * k, size.height * k)
+                let k = (cw / sw).max(ch / sh);
+                (sw * k, sh * k)
             }
         };
         let x = match s.app_theme_background_image_horizontal_alignment {
@@ -995,7 +1029,7 @@ impl<'a> Painter<'a> {
                 // The layer's own spread inflates the shape first; the blur
                 // then fans out from there.
                 let spread = layer.spread + extent * t * t;
-                let color = D2D1_COLOR_F { r: sr, g: sg, b: sb, a: per_ring };
+                let color = gfx::Color { r: sr, g: sg, b: sb, a: per_ring };
                 let shadow = Rect::new(
                     rect.left - spread,
                     rect.top - spread + dy,
@@ -1018,7 +1052,7 @@ impl<'a> Painter<'a> {
                 rect.right + spread * 0.5,
                 rect.bottom + spread,
             );
-            let color = D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.05 };
+            let color = gfx::Color { r: 0.0, g: 0.0, b: 0.0, a: 0.05 };
             self.fill_rounded(&shadow, radius + spread * 0.5, &color);
         }
     }
@@ -1222,47 +1256,53 @@ impl<'a> kubuno_drive_desktop_app_controls::Canvas for Painter<'a> {
         Painter::scale(self)
     }
 
-    fn fill_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    fn fill_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         Painter::fill_rounded(self, rect, radius, color)
     }
-    fn fill_top_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    fn fill_top_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         Painter::fill_top_rounded(self, rect, radius, color)
     }
-    fn stroke_rounded(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F) {
+    fn stroke_rounded(&self, rect: &Rect, radius: f32, color: &gfx::Color) {
         Painter::stroke_rounded(self, rect, radius, color)
     }
-    fn stroke_rounded_w(&self, rect: &Rect, radius: f32, color: &D2D1_COLOR_F, width: f32) {
+    fn stroke_rounded_w(&self, rect: &Rect, radius: f32, color: &gfx::Color, width: f32) {
         Painter::stroke_rounded_w(self, rect, radius, color, width)
     }
 
-    fn text(&self, text: &str, rect: &Rect, format: &IDWriteTextFormat, color: &D2D1_COLOR_F, centered: bool) {
+    fn text(&self, text: &str, rect: &Rect, format: &gfx::TextFormat, color: &gfx::Color, centered: bool) {
         Painter::text(self, text, rect, format, color, centered)
     }
     fn text_aligned(
         &self,
         text: &str,
         rect: &Rect,
-        format: &IDWriteTextFormat,
-        color: &D2D1_COLOR_F,
-        alignment: windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT,
+        format: &gfx::TextFormat,
+        color: &gfx::Color,
+        alignment: gfx::TextAlign,
     ) {
         Painter::text_aligned(self, text, rect, format, color, alignment)
     }
-    fn text_ellipsis(&self, text: &str, rect: &Rect, format: &IDWriteTextFormat, color: &D2D1_COLOR_F) {
+    fn text_ellipsis(&self, text: &str, rect: &Rect, format: &gfx::TextFormat, color: &gfx::Color) {
         Painter::text_ellipsis(self, text, rect, format, color)
     }
-    fn text_ellipsis_center(&self, text: &str, rect: &Rect, format: &IDWriteTextFormat, color: &D2D1_COLOR_F) {
+    fn text_ellipsis_center(&self, text: &str, rect: &Rect, format: &gfx::TextFormat, color: &gfx::Color) {
         Painter::text_ellipsis_center(self, text, rect, format, color)
     }
 
-    fn image(&self, bitmap: &ID2D1Bitmap1, rect: &Rect, size: f32) {
-        Painter::image(self, bitmap, rect, size)
+    fn image(&self, bitmap: &gfx::Image, rect: &Rect, size: f32) {
+        // The trait draws PORTABLE images (controls' resolved bitmaps); the icon cache's shell
+        // bitmaps keep the inherent `&ID2D1Bitmap1` path. Resolve through the renderer's cache.
+        if let Some(bitmap) = self.renderer.bitmap(bitmap) {
+            Painter::image_alpha(self, &bitmap, rect, size, 1.0);
+        }
     }
-    fn image_alpha(&self, bitmap: &ID2D1Bitmap1, rect: &Rect, size: f32, alpha: f32) {
-        Painter::image_alpha(self, bitmap, rect, size, alpha)
+    fn image_alpha(&self, bitmap: &gfx::Image, rect: &Rect, size: f32, alpha: f32) {
+        if let Some(bitmap) = self.renderer.bitmap(bitmap) {
+            Painter::image_alpha(self, &bitmap, rect, size, alpha);
+        }
     }
 
-    fn vector_icon(&self, name: &'static str, rect: &Rect, size: f32, color: &D2D1_COLOR_F) {
+    fn vector_icon(&self, name: &'static str, rect: &Rect, size: f32, color: &gfx::Color) {
         Painter::vector_icon(self, name, rect, size, color)
     }
     fn vector_icon_layered(
@@ -1270,13 +1310,13 @@ impl<'a> kubuno_drive_desktop_app_controls::Canvas for Painter<'a> {
         name: &'static str,
         rect: &Rect,
         size: f32,
-        fg: &D2D1_COLOR_F,
-        accent: &D2D1_COLOR_F,
+        fg: &gfx::Color,
+        accent: &gfx::Color,
     ) {
         Painter::vector_icon_layered(self, name, rect, size, fg, accent)
     }
 
-    fn measure(&self, text: &str, format: &IDWriteTextFormat) -> f32 {
+    fn measure(&self, text: &str, format: &gfx::TextFormat) -> f32 {
         Painter::measure(self, text, format)
     }
     fn draw_card_shadow(&self, rect: &Rect, radius: f32) {

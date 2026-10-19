@@ -10,6 +10,12 @@ number at release time, and CI publishes that section as the GitHub Release note
 ## [Unreleased]
 
 ### Changed
+- **Desktop: the Drive app now draws through Kubuno's portable graphics API.** The desktop app's painter
+  and all of its views were moved off the Windows-only Direct2D/DirectWrite types onto the framework's
+  portable colour, text-format and image types (Canvas v2). On Windows the app looks and behaves exactly
+  as before - it still renders with Direct2D under the hood, converting at that single boundary - so this
+  is invisible groundwork: it lets the very same desktop app compile and render identically on Linux and
+  macOS once the portable framework ships.
 - **The mobile app moves to Kubuno views (Rust), laid out like the desktop app.** `mobile/` is now a Cargo
   workspace: `common/kubuno-drive-mobile-common` (the app's `.kbview` screens, edited in Visual Studio),
   `android/kubuno-drive-mobile-android` (the APK - package `com.kubuno.drive`, launcher icon = the module's web logo)

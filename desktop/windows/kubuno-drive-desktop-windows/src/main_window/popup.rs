@@ -366,20 +366,10 @@ impl MainWindow {
         let Some(renderer) = self.renderer.as_ref() else {
             return crate::ui::FLYOUT_WIDTH;
         };
-        let measure = |text: &str, format: &windows::Win32::Graphics::DirectWrite::IDWriteTextFormat| {
-            let wide: Vec<u16> = text.encode_utf16().collect();
-            unsafe {
-                renderer
-                    .dwrite
-                    .CreateTextLayout(&wide, format, f32::MAX, f32::MAX)
-                    .ok()
-                    .and_then(|layout| {
-                        let mut metrics = Default::default();
-                        layout.GetMetrics(&mut metrics).ok()?;
-                        Some(metrics.widthIncludingTrailingWhitespace)
-                    })
-                    .unwrap_or(0.0)
-            }
+        // The renderer measures a PORTABLE text format through its own DirectWrite cache (it resolves
+        // the `IDWriteTextFormat` once), so the menu width no longer touches DirectWrite directly.
+        let measure = |text: &str, format: &kubuno_drive_desktop_app_controls::compat::IDWriteTextFormat| {
+            renderer.measure_width(text, format)
         };
         let label = items
             .iter()

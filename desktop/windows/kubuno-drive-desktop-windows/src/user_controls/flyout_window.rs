@@ -17,7 +17,7 @@
 
 use windows::core::{Result, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
     DWMWCP_ROUND,
@@ -265,11 +265,12 @@ impl FlyoutWindow {
             ctx.BeginDraw();
             // Transparent when DWM supplies the acrylic; an opaque menu surface
             // otherwise (AlwaysUseFallback).
-            let clear = if self.backdrop {
+            let clear: windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F = if self.backdrop {
                 D2D1_COLOR_F { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
             } else {
                 theme.flyout_background
-            };
+            }
+            .into();
             ctx.Clear(Some(&clear));
             if let Ok(painter) = crate::ui::Painter::new(&self.renderer, theme) {
                 match (layout, picker) {

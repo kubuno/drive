@@ -12,7 +12,7 @@ pub mod quick_access_widget;
 pub mod drives_widget;
 pub mod recent_files_widget;
 
-use windows::Win32::Graphics::Direct2D::Common::D2D1_COLOR_F;
+use kubuno_drive_desktop_app_controls::compat::D2D1_COLOR_F;
 
 use crate::services::storage::IconCache;
 use crate::data::items::HomeModel;
