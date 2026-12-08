@@ -10,6 +10,9 @@ number at release time, and CI publishes that section as the GitHub Release note
 ## [Unreleased]
 
 ### Changed
+- **Desktop: the framework is updated to `desktop-v0.1.7-alpha`, the portable desktop framework.** The
+  desktop app now builds against the released portable framework (shared `desktop/common` crates, Canvas v2
+  paint types, raster renderer). No visible change on Windows.
 - **Desktop: the Drive app now draws through Kubuno's portable graphics API.** The desktop app's painter
   and all of its views were moved off the Windows-only Direct2D/DirectWrite types onto the framework's
   portable colour, text-format and image types (Canvas v2). On Windows the app looks and behaves exactly
