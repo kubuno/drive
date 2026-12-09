@@ -50,6 +50,7 @@ number at release time, and CI publishes that section as the GitHub Release note
   toolbar uses `<DriveBreadcrumb>`, and the content grid uses `<DriveEmptyState>`, `<TrashStatsBanner>` and
   `<SortFilterBar>`. Behaviour is unchanged; properties and events are now type-checked at build time. (Requires
   the WV-7 `@kubuno/views-compiler`.)
+- **Desktop: emoji in colour.** Desktop app built on kubuno-desktop 0.1.8-alpha: emoji are drawn in colour.
 
 ### Added
 - **Mobile app**: the Kubuno Drive Android app now lives in this repository under `mobile/` (moved from the `kubuno/mobile` repository with its history). It builds on its own against the shared Kubuno mobile libraries published from the core (`com.kubuno.mobile:*`), and a `mobile-v<version>` tag releases its APK (workflow `mobile.yml`).
