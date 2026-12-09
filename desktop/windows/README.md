@@ -6,7 +6,7 @@ ONLY what Windows does differently:
 | Crate | Role |
 |---|---|
 | `kubuno-drive-desktop` | The entry point (`drive.exe`, manifest and icon): registers the Windows platform and runs the app |
-| `kubuno-drive-desktop-windows` | The Win32 window painted with Direct2D (framework of `kubuno/desktop`), the shell integration, and the Windows implementations of the extension points (`src/platform.rs`) |
+| `kubuno-drive-desktop-windows` | The Win32 window painted with Direct2D (framework of `kubuno/core`'s `desktop/` folder), the shell integration, and the Windows implementations of the extension points (`src/platform.rs`) |
 | `kubuno-drive-desktop-app-storage` | Shell/storage layer (IShellItem, IFileOperation, watchers, FTP) |
 
 ## Credits

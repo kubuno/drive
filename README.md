@@ -58,6 +58,7 @@ core (kubuno/core)  ──proxy──►  kubuno-drive (this repo, :3101)
 - **Server** - `server/`: Axum + SQLx through the shared `kubuno-db` layer - PostgreSQL (schema `drive`), MySQL/MariaDB or SQLite; migrations in `server/migrations/`.
 - **Web** - `web/`: a React bundle built to `entry.js`, consuming `@kubuno/sdk`, `@kubuno/ui` and `@kubuno/drive` from npm (provided by the host at runtime via the import map).
 - **Shared rules** - `common/core` (`kubuno-drive-core`): the file and folder name rules of every client (server, desktop, and later mobile), sans-IO, held together by the conformance vectors of `common/vectors`.
+- **Mobile** - `mobile/`: the Rust Android and iOS app (see `mobile/README.md` for what is ported).
 - **Desktop** - `desktop/`: the native file manager; `desktop/common` is the complete portable app, `desktop/windows` only the Windows overrides (see [Desktop app](#desktop-app)).
 
 ## Install
@@ -101,7 +102,7 @@ The native file manager, **Kubuno Drive** (a Rust port of [Files](https://github
 see `desktop/LICENSE-MIT`), is one Cargo workspace in [`desktop/`](desktop/README.md): `desktop/common` holds the
 complete portable app (model, settings, view models, localisation, start-up) and its platform extension points (traits
 with portable defaults); `desktop/windows` holds only the Windows overrides - the Win32 window painted with Direct2D
-through the Kubuno desktop framework (`kubuno/desktop`, by git tag, linked statically), the shell integration - and
+through the Kubuno desktop framework (the `desktop/` folder of [`kubuno/core`](https://github.com/kubuno/core), by git tag, linked statically; portable raster renderer by default, `KUBUNO_RENDERER=d2d` for Direct2D), the shell integration - and
 `drive.exe`, the entry point that registers them; `desktop/linux` and `desktop/macos` are thin entry points running
 the portable app. In Visual Studio, `Kubuno.Drive.slnx` lists it under **Desktop** (Common, Windows, Linux, macOS).
 
@@ -109,6 +110,10 @@ the portable app. In Visual Studio, `Kubuno.Drive.slnx` lists it under **Desktop
 cd desktop; cargo build --release -p kubuno-drive-desktop   # → target\release\drive.exe (Windows)
 cargo run -p kubuno-drive-desktop-linux -- --sample          # the portable app on Linux (text interface)
 ```
+
+### Visual Studio
+
+`Kubuno.Drive.slnx` opens the whole repository in Visual Studio Community: the shared rules, the server (`.rsproj`, built through the Kubuno Rust SDK), the web bundle (`.esproj`), and the desktop and mobile projects. The Kubuno Visual Studio extension lives in the `vskubuno` repository.
 
 ## Configuration
 

@@ -58,7 +58,7 @@ fn main() {
 
 | What | Why it is Windows-bound today | Way out |
 |---|---|---|
-| The window and everything painted in it (`main_window/`, `ui/`, `views/`, `user_controls/`, `dialogs/`, `styles/`, `actions/` dispatch) | Drawn with the Kubuno desktop framework (`kubuno-desktop-ui`, `kubuno-desktop-controls`, `kubuno-drive-desktop-app-controls`), which paints with Direct2D/DirectWrite into a Win32 window | A portable rendering backend in the framework (`kubuno/desktop`), then the views move to `common/` and each OS supplies a `UiHost`; until then `TextUi` is the portable interface |
+| The window and everything painted in it (`main_window/`, `ui/`, `views/`, `user_controls/`, `dialogs/`, `styles/`, `actions/` dispatch) | Drawn with the Kubuno desktop framework (`kubuno-desktop-ui`, `kubuno-desktop-controls`, `kubuno-drive-desktop-app-controls`), which paints with Direct2D/DirectWrite into a Win32 window | A portable rendering backend in the framework (`kubuno/core`, `desktop/`), then the views move to `common/` and each OS supplies a `UiHost`; until then `TextUi` is the portable interface |
 | The tab model (`Tab`, `TabGroup`, `ColumnPane`) and the pixel metrics of the layouts | Built on the shell listing (`IShellItem` icons, the Recycle Bin, libraries) and the framework's theme constants | Move once listing goes entirely through `FileSystem` and the metrics through the framework's portable theme |
 | Shell integration (`utils/shell*`, context menus, `ShellNew`, known folders, quick access, Recycle Bin, libraries, jump list, wallpaper, share sheet, network credentials, ISO mounting, security tab) | Explorer and Win32 shell APIs by nature | Stay Windows overrides; Linux/macOS get their own (`gio`/XDG, `NSWorkspace`) as `Shell` and new traits |
 | The storage layer (`kubuno-drive-desktop-app-storage`, `utils/storage/`) | `IShellItem`, `IFileOperation` and the shell's progress dialogs | A portable `std::fs` implementation of the `core-storage` traits in `common/`, the shell one kept as the Windows override |
@@ -68,7 +68,7 @@ fn main() {
 
 ## Build
 
-The Kubuno desktop framework and the common crates of `kubuno/desktop` come from that repository at the tag named in
+The Kubuno desktop framework and its common crates come from the `desktop/` folder of `kubuno/core` at the tag named in
 `Cargo.toml` (`[workspace.dependencies]`, one tag for all of them, pinned by `Cargo.lock`) and are linked
 statically: `drive.exe` needs no DLL beside it. From this folder:
 
@@ -98,6 +98,6 @@ Community's copyright notice (the rest of the drive repository is AGPL-3.0-or-la
 
 ## History
 
-The app was developed in `kubuno/desktop` (`windows/src/drive`) and moved here with its history in October 2026,
+The app was developed in the former `kubuno/desktop` repository (`windows/src/drive`) and moved here with its history in October 2026,
 when every module repository started to hold all its clients; the same month it was split into the portable
 `common/` app and the Windows overrides.

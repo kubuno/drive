@@ -30,7 +30,7 @@ Not ported yet: the local offline database, the outbox and delta sync, automatic
 
 ## Build
 
-The core repository is expected next to this one (`../../core`), until core publishes a mobile tag.
+The shared mobile crates come from `kubuno/core` by git tag (`mobile-v*`), so this repository builds on its own.
 
 ```bash
 # Portable app: tests, and the screens rendered to PNG files (any OS).
