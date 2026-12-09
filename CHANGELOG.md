@@ -16,6 +16,7 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 
 ### Changed
+- Mobile client now depends on core's mobile crates through the published `mobile-v0.1.1-alpha` tag, so the repository builds on its own.
 - **Desktop: the framework is updated to `desktop-v0.1.7-alpha`, the portable desktop framework.** The
   desktop app now builds against the released portable framework (shared `desktop/common` crates, Canvas v2
   paint types, raster renderer). No visible change on Windows.
