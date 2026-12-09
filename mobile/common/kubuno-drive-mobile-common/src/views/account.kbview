@@ -1,82 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Drive · Account screen - converted from account/AccountScreen.kt. The signed-in account: identity card
-  (avatar + name/email), profile fields, active sessions (with "this device" badge and revoke), security, and
-  sign-out. Avatar + SettingsRow + Badge host controls; session rows inlined. Drive LIGHT theme, logical px.
+  Drive · Account (account/AccountScreen.kt, reduced to what the shared session offers): the signed-in identity and
+  sign-out. Data: account_name, account_initials, account_handle, account_email, account_server. Back runs close_account;
+  "Se déconnecter" runs sign_out (the session is forgotten on this phone).
 -->
 <Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
        Layout="Dock" BackColor="#FFFFFF">
-
   <Stack Dock="Top">
     <Stack Direction="LeftToRight" CrossAlign="Center" Gap="8" Height="56" Padding="8, 0, 12, 0" BackColor="#FFFFFF">
-      <IconButton Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
+      <IconButton x:Name="account_back" OnClick="close_account" Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
       <Label Stack.Fill="true" Text="Compte" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124"/>
     </Stack>
     <Separator/>
   </Stack>
-
   <ScrollArea Dock="Fill">
-    <Stack Gap="12" Padding="24, 16, 24, 24">
-
-      <Label Text="PROFIL" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF" Padding="4, 4, 4, 4">
-        <!-- Identity card -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="16" Padding="12, 12, 12, 12">
-          <Avatar DisplayName="Camille Martin" AvatarSize="64" Tint="Accent"/>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Camille Martin" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="@camille" Role="Meta" ForeColor="#80868B"/>
-            <Label Text="camille@kubuno.com" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
-          </Stack>
-          <IconButton Icon="Camera" Diameter="36" IconSize="18" IconColor="#5F6368"/>
+    <Stack Gap="16" Padding="24, 24, 24, 24">
+      <Stack Direction="LeftToRight" CrossAlign="Center" Gap="16" Padding="4, 4, 4, 4">
+        <Stack CrossAlign="Center" Justify="Center" BackColor="#1A73E8" CornerRadius="9999" Width="64" Height="64">
+          <Label Text="{Bind account_initials}" Role="Title" FontWeight="Bold" ForeColor="#FFFFFF"/>
         </Stack>
-        <Separator/>
-        <SettingsRow Label="Nom d'utilisateur"><Label Text="camille" Role="Meta" ForeColor="#80868B"/></SettingsRow>
-        <SettingsRow Label="E-mail"><Label Text="camille@kubuno.com" Role="Meta" ForeColor="#80868B"/></SettingsRow>
-        <SettingsRow Label="Rôle" ShowDivider="false"><Label Text="Administrateur" Role="Meta" ForeColor="#80868B"/></SettingsRow>
-      </Stack>
-
-      <Label Text="SESSIONS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
-        <!-- This device -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="16, 10, 8, 10">
-          <Stack Stack.Fill="true" Gap="2">
-            <Stack Direction="LeftToRight" CrossAlign="Center" Gap="6">
-              <Label Text="Pixel 9 Pro" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-              <Badge Text="Cet appareil" Size="Sm"/>
-            </Stack>
-            <Label Text="Dernière utilisation 14 oct. 2026 · France" Role="Meta" ForeColor="#80868B"/>
-          </Stack>
-          <IconButton Icon="LogOut" Diameter="36" IconSize="18" IconColor="#5F6368"/>
-        </Stack>
-        <Separator/>
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="16, 10, 8, 10">
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Firefox · Windows" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Dernière utilisation 12 oct. 2026 · 92.0.1.23" Role="Meta" ForeColor="#80868B"/>
-          </Stack>
-          <IconButton Icon="LogOut" Diameter="36" IconSize="18" IconColor="#5F6368"/>
-        </Stack>
-        <Separator/>
-        <SettingsRow Label="Révoquer toutes les sessions" ShowDivider="false">
-          <Icon Name="ChevronRight" Size="18" ForeColor="#D93025"/>
-        </SettingsRow>
-      </Stack>
-
-      <Label Text="SÉCURITÉ" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF" Padding="4, 4, 4, 4">
-        <SettingsRow Label="Double authentification (2FA)"><Label Text="Activée" Role="Meta" ForeColor="#1E8E3E"/></SettingsRow>
-        <SettingsRow Label="Gérer sur le web" ShowDivider="false"><Label Text="drive.kubuno.com" Role="Meta" ForeColor="#80868B"/></SettingsRow>
-      </Stack>
-
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF" Padding="4, 4, 4, 4">
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="12, 12, 12, 12">
-          <Icon Name="LogOut" Size="20" ForeColor="#D93025"/>
-          <Label Stack.Fill="true" Text="Déconnexion" Role="Body" ForeColor="#D93025"/>
+        <Stack Stack.Fill="true" Gap="2">
+          <Label Text="{Bind account_name}" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124" Overflow="Ellipsis"/>
+          <Label Text="{Bind account_handle}" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
+          <Label Text="{Bind account_email}" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
         </Stack>
       </Stack>
-
+      <Separator/>
+      <Label Text="SERVEUR" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
+      <Label Text="{Bind account_server}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
+      <Button x:Name="sign_out_button" Text="Se déconnecter" Variant="Danger" Size="Lg" OnClick="sign_out"/>
     </Stack>
   </ScrollArea>
-
 </Panel>

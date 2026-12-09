@@ -9,6 +9,11 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+### Added
+- Mobile app (Rust): sign in with the shared Kubuno sign-in screens (or reopen the last session), browse your
+  folders (list, breadcrumb, back, sort by name / date / size / type in either direction) and sign out from the
+  account screen. The former Kotlin screens are being ported one feature at a time.
+
 ### Fixed
 - Desktop: Building a desktop `.rsproj` with MSBuild / Visual Studio on Windows no longer fails with an output filename collision: a `desktop/Directory.Build.props` passes `--exclude` to the workspace-wide cargo build so the Linux and macOS entry points, which share the Windows binary name, are not compiled there.
 - Mobile app: the lock file follows the shared mobile crates (builds and tests verified on host and Android).

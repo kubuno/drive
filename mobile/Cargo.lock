@@ -1083,8 +1083,14 @@ dependencies = [
 name = "kubuno-drive-mobile-common"
 version = "0.1.0"
 dependencies = [
+ "kubuno-mobile-account",
  "kubuno-mobile-render",
+ "kubuno-mobile-signin",
+ "log",
+ "serde",
+ "serde_json",
  "tiny-skia",
+ "uuid",
 ]
 
 [[package]]
@@ -1152,6 +1158,16 @@ dependencies = [
  "raw-window-handle",
  "security-framework",
  "winit",
+]
+
+[[package]]
+name = "kubuno-mobile-signin"
+version = "0.1.1-alpha"
+source = "git+https://github.com/kubuno/core?tag=mobile-v0.1.1-alpha#560430e474a935403fc30ed602040fe1b50d55c1"
+dependencies = [
+ "kubuno-mobile-account",
+ "kubuno-mobile-render",
+ "log",
 ]
 
 [[package]]

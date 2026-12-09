@@ -1,130 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Drive · Browser (file list) screen - the core of the Kubuno Drive mobile app, converted from the
-  Jetpack Compose app (drive/mobile/android/app .../ui/browser/BrowserScreen.kt + ControlBar.kt + Items.kt)
-  into the shared .kbview view language. Authored in LOGICAL px (~390 wide), the Drive LIGHT theme
-  (surface #FFFFFF, accent #1A73E8). Rows are inlined (static sample content) rather than data-bound so the
-  SAME file renders both in the Visual Studio web design surface (full host vocabulary) and, once the vello
-  renderer grows these controls, on the device. Screen root is a Panel (a container), never UserControl.
+  Drive · Browser (file list) - the core of the Kubuno Drive mobile app (BrowserScreen.kt + ControlBar.kt + Items.kt):
+  the top bar (back or menu, title, search, sort, account), the breadcrumb, the control bar (sort field + direction),
+  the folder and file rows and the bottom navigation. Drive LIGHT theme (surface #FFFFFF, accent #1A73E8), logical px.
+
+  Data (lib.rs publishes it; flags are "1" or empty, see Visible="{Bind flag}"):
+    title, crumbs (the path of the open folder), has_parent (the back arrow instead of the logo),
+    avatar_initials, sort_label, dir_asc / dir_desc (the direction icon),
+    has_status + status (loading / empty / error line; a tap reloads),
+    has_folders + folders: name, meta, is_starred
+    has_files + files: name, meta, is_starred, thumb, and one kind flag (k_image, k_video, k_audio, k_pdf, k_sheet,
+      k_archive, k_text, k_other) choosing the row's icon.
+  A tap on a row runs open_folder / open_file with the row's index; the "more" button runs folder_menu / file_menu.
 -->
 <Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
        Layout="Dock" BackColor="#FFFFFF">
 
-  <!-- Top app bar (KubunoShell) : menu · title/breadcrumb · search · transfers · account -->
+  <!-- Top app bar -->
   <Stack Dock="Top">
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="4" Height="56"
-           Padding="8, 0, 12, 0" BackColor="#FFFFFF">
-      <IconButton Icon="Menu" Diameter="40" IconSize="22" IconColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Mon Drive" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124"
+    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="4" Height="56" Padding="8, 0, 12, 0" BackColor="#FFFFFF">
+      <IconButton x:Name="go_up" Visible="{Bind has_parent}" OnClick="go_up" Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
+      <Icon Visible="{Bind at_root}" Name="HardDrive" Size="22" ForeColor="#1A73E8"/>
+      <Label Stack.Fill="true" Text="{Bind title}" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124"
              Overflow="Ellipsis" Padding="8, 0, 0, 0"/>
-      <IconButton Icon="Search" Diameter="40" IconSize="20" IconColor="#5F6368"/>
-      <IconButton Icon="ArrowDownUp" Diameter="40" IconSize="20" IconColor="#5F6368"/>
-      <Avatar DisplayName="Camille Martin" AvatarSize="30" Tint="Accent"/>
+      <IconButton x:Name="open_search" OnClick="open_search" Icon="Search" Diameter="40" IconSize="20" IconColor="#5F6368"/>
+      <IconButton x:Name="open_sort" OnClick="open_sort" Icon="ArrowDownUp" Diameter="40" IconSize="20" IconColor="#5F6368"/>
+      <Stack x:Name="open_account" OnClick="open_account" CrossAlign="Center" Justify="Center" BackColor="#1A73E8" CornerRadius="9999" Width="30" Height="30">
+        <Label Text="{Bind avatar_initials}" Role="Caption" FontWeight="Bold" ForeColor="#FFFFFF"/>
+      </Stack>
     </Stack>
+    <Label Visible="{Bind has_parent}" Text="{Bind crumbs}" Role="Meta" ForeColor="#5F6368" Overflow="Ellipsis" Padding="16, 0, 16, 8"/>
     <Separator/>
   </Stack>
 
-  <!-- Bottom navigation (KubunoBottomNav) : 4 tabs, Files active -->
+  <!-- Bottom navigation: Files active -->
   <Stack Dock="Bottom">
     <Separator/>
     <Stack Direction="LeftToRight" CrossAlign="Center" Height="64" BackColor="#FFFFFF">
-      <Stack Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
-        <Icon Name="House" Size="21" ForeColor="#5F6368"/>
-        <Label Text="Accueil" Role="Caption" ForeColor="#5F6368"/>
-      </Stack>
-      <Stack Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
-        <Icon Name="Star" Size="21" ForeColor="#5F6368"/>
-        <Label Text="Favoris" Role="Caption" ForeColor="#5F6368"/>
-      </Stack>
-      <Stack Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
-        <Icon Name="Users" Size="21" ForeColor="#5F6368"/>
-        <Label Text="Partagés" Role="Caption" ForeColor="#5F6368"/>
-      </Stack>
-      <Stack Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
+      <Stack x:Name="tab_files" OnClick="show_files" Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
         <Stack CrossAlign="Center" Justify="Center" BackColor="#D3E3FD" CornerRadius="8" Width="64" Height="28">
           <Icon Name="Folder" Size="21" ForeColor="#1A73E8"/>
         </Stack>
         <Label Text="Fichiers" Role="Caption" FontWeight="SemiBold" ForeColor="#1A73E8"/>
       </Stack>
+      <Stack x:Name="tab_recent" OnClick="show_recent" Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
+        <Icon Name="Clock" Size="21" ForeColor="#5F6368"/>
+        <Label Text="Récents" Role="Caption" ForeColor="#5F6368"/>
+      </Stack>
+      <Stack x:Name="tab_starred" OnClick="show_starred" Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
+        <Icon Name="Star" Size="21" ForeColor="#5F6368"/>
+        <Label Text="Favoris" Role="Caption" ForeColor="#5F6368"/>
+      </Stack>
+      <Stack x:Name="tab_trash" OnClick="show_trash" Stack.Fill="true" CrossAlign="Center" Gap="2" Padding="12, 6, 12, 6">
+        <Icon Name="Trash2" Size="21" ForeColor="#5F6368"/>
+        <Label Text="Corbeille" Role="Caption" ForeColor="#5F6368"/>
+      </Stack>
     </Stack>
   </Stack>
 
   <!-- Scrolling content -->
-  <ScrollArea Dock="Fill">
-    <Stack Gap="12" Padding="24, 16, 24, 24">
+  <ScrollArea x:Name="browser_scroll" Dock="Fill">
+    <Stack Gap="12" Padding="16, 12, 16, 24">
 
-      <!-- Control bar : sort chip + direction + view toggles (ControlBar.kt / MobileControlBar) -->
-      <Stack Direction="LeftToRight" CrossAlign="Center" Justify="SpaceBetween">
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="6">
-          <Label Text="Nom" Role="Body" ForeColor="#202124" Padding="4, 0, 8, 0"/>
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#D3E3FD" CornerRadius="9999" Width="32" Height="32">
-            <Icon Name="ArrowUp" Size="17" ForeColor="#1A73E8"/>
-          </Stack>
-        </Stack>
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="6">
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#202124" CornerRadius="9999" Width="56" Height="36">
-            <Icon Name="List" Size="18" ForeColor="#FFFFFF"/>
-          </Stack>
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#D3E3FD" CornerRadius="9999" Width="56" Height="36">
-            <Icon Name="LayoutGrid" Size="18" ForeColor="#5F6368"/>
-          </Stack>
+      <!-- Control bar: the sort field and its direction (a tap on either opens the sort sheet / flips the direction) -->
+      <Stack Direction="LeftToRight" CrossAlign="Center" Gap="6">
+        <Label x:Name="sort_chip" OnClick="open_sort" Text="{Bind sort_label}" Role="Body" ForeColor="#202124" Padding="4, 0, 8, 0"/>
+        <Stack x:Name="sort_dir" OnClick="toggle_sort_dir" CrossAlign="Center" Justify="Center" BackColor="#D3E3FD" CornerRadius="9999" Width="32" Height="32">
+          <Icon Visible="{Bind dir_asc}" Name="ArrowUp" Size="17" ForeColor="#1A73E8"/>
+          <Icon Visible="{Bind dir_desc}" Name="ChevronDown" Size="17" ForeColor="#1A73E8"/>
         </Stack>
       </Stack>
 
+      <!-- Loading / empty / error line (a tap reloads the folder) -->
+      <Label x:Name="status_line" Visible="{Bind has_status}" OnClick="refresh" Text="{Bind status}" Role="Body" ForeColor="#5F6368"
+             Overflow="Wrap" TextAlign="TopCenter" Padding="24, 24, 24, 8"/>
+
       <!-- Folders -->
-      <Label Text="DOSSIERS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Icon Name="Folder" Size="26" ForeColor="#1A73E8"/>
-          <Label Stack.Fill="true" Text="Documents" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-          <Icon Name="MoreVertical" Size="16" ForeColor="#5F6368"/>
-        </Stack>
-        <Separator/>
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12" BackColor="#FDFDFC">
-          <Icon Name="Folder" Size="26" ForeColor="#1E8E3E"/>
-          <Label Stack.Fill="true" Text="Photos" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-          <Icon Name="Star" Size="14" ForeColor="#FACC15"/>
-          <Icon Name="MoreVertical" Size="16" ForeColor="#5F6368"/>
-        </Stack>
+      <Label Visible="{Bind has_folders}" Text="DOSSIERS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
+      <Stack Visible="{Bind has_folders}" CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
+        <Repeater Items="folders">
+          <Stack Direction="LeftToRight" CrossAlign="Center" Gap="4" BorderBrush="#F1F3F4" BorderThickness="1">
+            <Stack x:Name="folder_row" OnClick="open_folder" Stack.Fill="true" Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
+              <Icon Name="Folder" Size="26" ForeColor="#1A73E8"/>
+              <Label Stack.Fill="true" Text="{Bind name}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
+              <Icon Visible="{Bind is_starred}" Name="Star" Size="14" ForeColor="#FACC15"/>
+            </Stack>
+            <IconButton x:Name="folder_more" OnClick="folder_menu" Icon="MoreVertical" Diameter="40" IconSize="16" IconColor="#5F6368"/>
+          </Stack>
+        </Repeater>
       </Stack>
 
       <!-- Files -->
-      <Label Text="FICHIERS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#F1F3F4" CornerRadius="4" Width="40" Height="40">
-            <Icon Name="FileText" Size="24" ForeColor="#5F6368"/>
+      <Label Visible="{Bind has_files}" Text="FICHIERS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
+      <Stack Visible="{Bind has_files}" CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
+        <Repeater Items="files">
+          <Stack Direction="LeftToRight" CrossAlign="Center" Gap="4" BorderBrush="#F1F3F4" BorderThickness="1">
+            <Stack x:Name="file_row" OnClick="open_file" Stack.Fill="true" Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
+              <Stack Image="{Bind thumb}" CrossAlign="Center" Justify="Center" BackColor="#F1F3F4" CornerRadius="4" Width="40" Height="40">
+                <Icon Visible="{Bind k_image}" Name="Image" Size="24" ForeColor="#1A73E8"/>
+                <Icon Visible="{Bind k_video}" Name="FileVideo" Size="24" ForeColor="#D93025"/>
+                <Icon Visible="{Bind k_audio}" Name="Volume2" Size="24" ForeColor="#9334E6"/>
+                <Icon Visible="{Bind k_pdf}" Name="FileText" Size="24" ForeColor="#D93025"/>
+                <Icon Visible="{Bind k_sheet}" Name="Sheet" Size="24" ForeColor="#1E8E3E"/>
+                <Icon Visible="{Bind k_archive}" Name="Archive" Size="24" ForeColor="#E8710A"/>
+                <Icon Visible="{Bind k_text}" Name="FileText" Size="24" ForeColor="#5F6368"/>
+                <Icon Visible="{Bind k_other}" Name="StickyNote" Size="24" ForeColor="#5F6368"/>
+              </Stack>
+              <Stack Stack.Fill="true" Gap="2">
+                <Label Text="{Bind name}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
+                <Label Text="{Bind meta}" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
+              </Stack>
+              <Icon Visible="{Bind is_starred}" Name="Star" Size="14" ForeColor="#FACC15"/>
+            </Stack>
+            <IconButton x:Name="file_more" OnClick="file_menu" Icon="MoreVertical" Diameter="40" IconSize="16" IconColor="#5F6368"/>
           </Stack>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Rapport annuel.pdf" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Modifié 30 juin 2026 · 2,4 Mo" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
-          </Stack>
-          <Icon Name="CloudCheck" Size="13" ForeColor="#1E8E3E"/>
-          <Icon Name="Star" Size="14" ForeColor="#FACC15"/>
-          <Icon Name="MoreVertical" Size="16" ForeColor="#5F6368"/>
-        </Stack>
-        <Separator/>
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12" BackColor="#FDFDFC">
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#F1F3F4" CornerRadius="4" Width="40" Height="40">
-            <Icon Name="Image" Size="24" ForeColor="#1A73E8"/>
-          </Stack>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Plage.jpg" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Modifié 28 juin 2026 · 5,1 Mo" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
-          </Stack>
-          <Icon Name="MoreVertical" Size="16" ForeColor="#5F6368"/>
-        </Stack>
-        <Separator/>
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Stack CrossAlign="Center" Justify="Center" BackColor="#F1F3F4" CornerRadius="4" Width="40" Height="40">
-            <Icon Name="Sheet" Size="24" ForeColor="#1E8E3E"/>
-          </Stack>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Budget 2026.xlsx" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Modifié 24 juin 2026 · 184 Ko" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
-          </Stack>
-          <Icon Name="MoreVertical" Size="16" ForeColor="#5F6368"/>
-        </Stack>
+        </Repeater>
       </Stack>
 
     </Stack>

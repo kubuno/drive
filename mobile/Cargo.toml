@@ -33,6 +33,9 @@ kubuno-drive-mobile-common = { path = "common/kubuno-drive-mobile-common" }
 # The shells are libraries here (`default-features = false`): this app provides its own entry
 # points instead of the shells' standalone demo.
 kubuno-mobile-render        = { git = "https://github.com/kubuno/core", tag = "mobile-v0.1.1-alpha" }
+# The account / network base and the shared sign-in screens (core/mobile/common).
+kubuno-mobile-account       = { git = "https://github.com/kubuno/core", tag = "mobile-v0.1.1-alpha" }
+kubuno-mobile-signin        = { git = "https://github.com/kubuno/core", tag = "mobile-v0.1.1-alpha" }
 kubuno-mobile-shell-android = { git = "https://github.com/kubuno/core", tag = "mobile-v0.1.1-alpha", default-features = false }
 kubuno-mobile-shell-ios     = { git = "https://github.com/kubuno/core", tag = "mobile-v0.1.1-alpha", default-features = false }
 
