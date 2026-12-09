@@ -1,34 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Drive · Move sheet - converted from sheet/ItemActions.kt (MoveSheet). A bottom sheet: the item name, then the
-  destination folders (the root and each visible folder), each with the move icon. Drive LIGHT theme.
+  Drive · Move sheet (sheet/Sheets.kt MoveSheet): pick the destination folder - the folders of the current level
+  (a tap steps into one), the way back up, and "Déplacer ici". Data: move_title (the item), move_where (the path of
+  the level), has_move_parent, has_move_status + move_status, move_can_here (flag), and "move_folders" (name).
+  Events: move_open (item), move_up, move_here, close_sheet.
 -->
 <Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
        Layout="Dock" BackColor="#73202124">
+  <Stack Dock="Top" Height="80" OnClick="close_sheet"/>
   <Stack Dock="Bottom" BackColor="#FFFFFF" CornerRadius="16" Padding="0, 8, 0, 12">
-
     <Stack CrossAlign="Center" Padding="0, 0, 0, 2">
       <Panel BackColor="#BDC1C6" CornerRadius="2" Width="40" Height="4"/>
     </Stack>
-    <Label Text="Déplacer" Role="Body" FontWeight="SemiBold" ForeColor="#202124" Padding="16, 4, 16, 2"/>
-    <Label Text="Rapport annuel.pdf" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis" Padding="16, 0, 16, 8"/>
-
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="HardDrive" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Mon Drive" Role="Body" ForeColor="#202124"/>
+    <Label Text="{Bind move_title}" Role="Body" FontWeight="SemiBold" ForeColor="#202124" Overflow="Ellipsis" Padding="16, 4, 16, 2"/>
+    <Label Text="{Bind move_where}" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis" Padding="16, 0, 16, 8"/>
+    <Stack x:Name="move_up_row" Visible="{Bind has_move_parent}" OnClick="move_up" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="48" Padding="16, 0, 16, 0">
+      <Icon Name="ArrowLeft" Size="20" ForeColor="#5F6368"/>
+      <Label Stack.Fill="true" Text="Dossier parent" Role="Body" ForeColor="#202124"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="Folder" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Documents" Role="Body" ForeColor="#202124"/>
+    <Label Visible="{Bind has_move_status}" Text="{Bind move_status}" Role="Body" ForeColor="#5F6368" TextAlign="TopCenter" Padding="16, 12, 16, 12"/>
+    <ScrollArea Height="260">
+      <Repeater Items="move_folders">
+        <Stack x:Name="move_row" OnClick="move_open" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="48" Padding="16, 0, 16, 0">
+          <Icon Name="Folder" Size="20" ForeColor="#1A73E8"/>
+          <Label Stack.Fill="true" Text="{Bind name}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
+          <Icon Name="ChevronRight" Size="18" ForeColor="#9AA0A6"/>
+        </Stack>
+      </Repeater>
+    </ScrollArea>
+    <Separator/>
+    <Stack Direction="LeftToRight" Justify="End" CrossAlign="Center" Gap="8" Padding="16, 8, 16, 0">
+      <Button x:Name="move_cancel" Text="Annuler" Variant="Ghost" Size="Sm" OnClick="close_sheet"/>
+      <Button x:Name="move_confirm" Visible="{Bind move_can_here}" Text="Déplacer ici" Variant="Primary" Size="Sm" OnClick="move_here"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="Folder" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Comptabilité" Role="Body" ForeColor="#202124"/>
-    </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="Folder" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Archives" Role="Body" ForeColor="#202124"/>
-    </Stack>
-
   </Stack>
 </Panel>

@@ -106,3 +106,87 @@ pub async fn download(api: &ApiClient, id: &str) -> Result<Vec<u8>, ApiError> {
 pub async fn thumbnail(api: &ApiClient, id: &str) -> Result<Vec<u8>, ApiError> {
     Ok(api.send(ApiRequest::get(format!("{DRIVE}/{id}/thumbnail"))).await?.body)
 }
+
+// ── Changes ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// The path of an item's endpoint: `/{id}/{action}` for a file, `/folders/{id}/{action}` for a folder.
+fn item_path(id: &str, is_folder: bool, action: &str) -> String {
+    if is_folder {
+        format!("{DRIVE}/folders/{id}/{action}")
+    } else {
+        format!("{DRIVE}/{id}/{action}")
+    }
+}
+
+/// A fresh key for one logical change: the server replays the first answer of a repeated key instead of applying the
+/// change twice.
+fn new_key() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+/// The request that creates a folder named `name` under `parent` (`None` = the root).
+fn create_folder_request(name: &str, parent: Option<&str>) -> ApiRequest {
+    ApiRequest::post(format!("{DRIVE}/folders"))
+        .json(serde_json::json!({ "name": name, "parent_id": parent }))
+        .idempotency_key(new_key())
+}
+
+/// Create a folder and return it.
+pub async fn create_folder(api: &ApiClient, name: &str, parent: Option<&str>) -> Result<Folder, ApiError> {
+    #[derive(Deserialize)]
+    struct Out {
+        folder: Folder,
+    }
+    let out: Out = api.send(create_folder_request(name, parent)).await?.json()?;
+    Ok(out.folder)
+}
+
+/// The request that renames an item (the server may adjust the name on a clash: no `strict`, like the web).
+fn rename_request(id: &str, is_folder: bool, name: &str) -> ApiRequest {
+    ApiRequest::patch(item_path(id, is_folder, "rename")).json(serde_json::json!({ "name": name })).idempotency_key(new_key())
+}
+
+/// Rename a file or a folder.
+pub async fn rename(api: &ApiClient, id: &str, is_folder: bool, name: &str) -> Result<(), ApiError> {
+    api.send(rename_request(id, is_folder, name)).await?;
+    Ok(())
+}
+
+/// The request that moves an item into `dest` (`None` = the root): files carry `folder_id`, folders `parent_id`.
+fn move_request(id: &str, is_folder: bool, dest: Option<&str>) -> ApiRequest {
+    let key = if is_folder { "parent_id" } else { "folder_id" };
+    ApiRequest::patch(item_path(id, is_folder, "move")).json(serde_json::json!({ key: dest })).idempotency_key(new_key())
+}
+
+/// Move a file or a folder.
+pub async fn move_item(api: &ApiClient, id: &str, is_folder: bool, dest: Option<&str>) -> Result<(), ApiError> {
+    api.send(move_request(id, is_folder, dest)).await?;
+    Ok(())
+}
+
+/// Put an item in the trash (it can be restored from there).
+pub async fn trash(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), ApiError> {
+    api.send(ApiRequest::post(item_path(id, is_folder, "trash")).idempotency_key(new_key())).await?;
+    Ok(())
+}
+
+/// Toggle the star of an item (there is no separate un-star endpoint).
+pub async fn toggle_star(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), ApiError> {
+    api.send(ApiRequest::post(item_path(id, is_folder, "star")).idempotency_key(new_key())).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn requests_target_files_and_folders_differently() {
+        assert_eq!(item_path("a", false, "trash"), "/api/v1/drive/a/trash");
+        assert_eq!(item_path("a", true, "trash"), "/api/v1/drive/folders/a/trash");
+        let m = move_request("a", true, Some("p"));
+        assert_eq!(m.path, "/api/v1/drive/folders/a/move");
+        let m = move_request("a", false, None);
+        assert!(m.idempotency_key.is_some());
+    }
+}

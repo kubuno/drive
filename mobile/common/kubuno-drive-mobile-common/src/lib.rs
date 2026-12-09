@@ -13,6 +13,7 @@
 #![allow(clippy::missing_const_for_thread_local)]
 
 mod format;
+mod actions;
 mod net;
 mod viewer;
 #[cfg(test)]
@@ -26,6 +27,7 @@ use kubuno_mobile_render::{post_ui, register_dynamic_image, set_data, unregister
 use format::{date_text, size_text, sort_files, sort_folders, Kind, SortField};
 use net::{Crumb, File, Folder};
 use viewer::{Plan, Preview, Viewer};
+use actions::{close_sheet, confirm_trash, dialog_ok, move_here, move_open, move_up, open_sheet, sheet_info, start_move, start_new_folder, start_rename, toggle_star};
 
 pub use viewer::set_save_hook;
 
@@ -45,12 +47,12 @@ pub const EMPTY_FOLDER: &str = include_str!("views/empty_folder.kbview");
 pub const VIEWER: &str = include_str!("views/viewer.kbview");
 /// The `move_sheet.kbview` screen.
 pub const MOVE_SHEET: &str = include_str!("views/move_sheet.kbview");
-/// The `newfolder_dialog.kbview` screen.
-pub const NEWFOLDER_DIALOG: &str = include_str!("views/newfolder_dialog.kbview");
+/// The `confirm_dialog.kbview` screen: confirming a destructive action.
+pub const CONFIRM_DIALOG: &str = include_str!("views/confirm_dialog.kbview");
 /// The `recent.kbview` screen.
 pub const RECENT: &str = include_str!("views/recent.kbview");
-/// The `rename_dialog.kbview` screen.
-pub const RENAME_DIALOG: &str = include_str!("views/rename_dialog.kbview");
+/// The `name_dialog.kbview` screen: renaming an item or naming a new folder.
+pub const NAME_DIALOG: &str = include_str!("views/name_dialog.kbview");
 /// The `search.kbview` screen.
 pub const SEARCH: &str = include_str!("views/search.kbview");
 /// The `settings.kbview` screen.
@@ -70,6 +72,10 @@ pub const TRASH: &str = include_str!("views/trash.kbview");
 const IDX_BROWSER: usize = 0;
 const IDX_ACCOUNT: usize = 1;
 const IDX_VIEWER: usize = 6;
+const IDX_MOVE_SHEET: usize = 7;
+const IDX_CONFIRM: usize = 8;
+const IDX_NAME_DIALOG: usize = 10;
+const IDX_ITEM_SHEET: usize = 13;
 const IDX_SORT_SHEET: usize = 14;
 /// Where the shared sign-in screens start in [`VIEWS`].
 const SIGNIN_FIRST: usize = 18;
@@ -84,9 +90,9 @@ pub const VIEWS: &[&str] = &[
     EMPTY_FOLDER,
     VIEWER,
     MOVE_SHEET,
-    NEWFOLDER_DIALOG,
+    CONFIRM_DIALOG,
     RECENT,
-    RENAME_DIALOG,
+    NAME_DIALOG,
     SEARCH,
     SETTINGS,
     SHEET_ACTIONS,
@@ -110,6 +116,10 @@ enum Screen {
     Account,
     SortSheet,
     Viewer,
+    ItemSheet,
+    NameDialog,
+    Confirm,
+    MoveSheet,
 }
 
 /// The app state, on the UI thread (the shell runs `setup`, the events and the rendering on one thread).
@@ -135,6 +145,38 @@ struct State {
     viewer: Option<Viewer>,
     /// Bumped on every viewer open or close, so a late preview for a closed viewer is ignored.
     viewer_gen: u64,
+    /// The item the action sheet, the rename, the confirmation and the move are about.
+    target: Option<Target>,
+    /// What the name dialog is for.
+    dialog: Dialog,
+    dialog_error: String,
+    /// The destination picker of a move.
+    mover: Mover,
+}
+
+/// An item (file or folder) picked from the listing.
+#[derive(Clone, Debug, PartialEq)]
+struct Target {
+    id: String,
+    name: String,
+    is_folder: bool,
+    starred: bool,
+}
+
+/// What the name dialog asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Dialog {
+    Rename,
+    NewFolder,
+}
+
+/// The destination picker: the folders of one level, and the way down from the root.
+#[derive(Clone, Debug, Default)]
+struct Mover {
+    path: Vec<Crumb>,
+    folders: Vec<Folder>,
+    status: String,
+    gen: u64,
 }
 
 impl State {
@@ -155,6 +197,10 @@ impl State {
             descending: false,
             viewer: None,
             viewer_gen: 0,
+            target: None,
+            dialog: Dialog::Rename,
+            dialog_error: String::new(),
+            mover: Mover { path: Vec::new(), folders: Vec::new(), status: String::new(), gen: 0 },
         }
     }
 
@@ -269,6 +315,7 @@ fn build_scope(s: &State) -> Scope {
         .set("account_handle", handle)
         .set("account_email", s.account_email.clone())
         .set("account_server", s.account_server.clone());
+    let base = actions::extend(base, s);
     match &s.viewer {
         Some(v) => viewer::extend(base, v),
         None => base,
@@ -292,6 +339,10 @@ fn view_index() -> usize {
         Screen::Account => IDX_ACCOUNT,
         Screen::SortSheet => IDX_SORT_SHEET,
         Screen::Viewer => IDX_VIEWER,
+        Screen::ItemSheet => IDX_ITEM_SHEET,
+        Screen::NameDialog => IDX_NAME_DIALOG,
+        Screen::Confirm => IDX_CONFIRM,
+        Screen::MoveSheet => IDX_MOVE_SHEET,
     }
 }
 
@@ -306,7 +357,7 @@ fn on_event(ev: &TapEvent) {
         "go_up" => go_up(),
         "refresh" => load_folder(),
         "open_sort" => set_screen(Screen::SortSheet),
-        "close_sheet" => set_screen(Screen::Browser),
+        "close_sheet" => close_sheet(),
         "sort_by_name" => set_sort(Some(SortField::Name), None),
         "sort_by_date" => set_sort(Some(SortField::Date), None),
         "sort_by_size" => set_sort(Some(SortField::Size), None),
@@ -318,6 +369,23 @@ fn on_event(ev: &TapEvent) {
             set_sort(None, Some(next));
         }
         "open_file" => open_file(ev.item),
+        "folder_menu" => open_sheet(ev.item, true),
+        "file_menu" => open_sheet(ev.item, false),
+        "sheet_info" => sheet_info(),
+        "sheet_download" => {
+            sheet_info();
+            download_file();
+        }
+        "sheet_rename" => start_rename(),
+        "new_folder" => start_new_folder(),
+        "dialog_ok" => dialog_ok(),
+        "sheet_star" => toggle_star(),
+        "sheet_trash" => set_screen(Screen::Confirm),
+        "confirm_yes" => confirm_trash(),
+        "sheet_move" => start_move(),
+        "move_open" => move_open(ev.item),
+        "move_up" => move_up(),
+        "move_here" => move_here(),
         "close_viewer" => close_viewer(),
         "download_file" => download_file(),
         "open_account" => set_screen(Screen::Account),
@@ -441,10 +509,17 @@ fn image_key(id: &str) -> String {
 
 /// A file row was tapped: open it in the viewer and fetch what it needs to show.
 fn open_file(item: Option<usize>) {
+    let file = STATE.with(|s| item.and_then(|i| s.borrow().files.get(i).cloned()));
+    if let Some(file) = file {
+        open_viewer(file);
+    }
+}
+
+/// Show `file` in the viewer and fetch its preview.
+fn open_viewer(file: File) {
     let Some(api) = api() else { return };
     let opened = STATE.with(|s| {
         let mut s = s.borrow_mut();
-        let file = item.and_then(|i| s.files.get(i))?.clone();
         s.viewer_gen = s.viewer_gen.wrapping_add(1);
         let gen = s.viewer_gen;
         let plan = viewer::plan(&file);

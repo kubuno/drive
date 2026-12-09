@@ -114,9 +114,33 @@ pub fn sort_files(files: &mut [File], field: SortField, descending: bool) {
     }
 }
 
+/// Check a name typed for a file or a folder: trimmed, not empty, at most 255 characters, no path separator. Returns
+/// the cleaned name, or what to tell the user.
+pub fn clean_name(typed: &str) -> Result<String, &'static str> {
+    let name = typed.trim();
+    if name.is_empty() {
+        Err("Saisissez un nom.")
+    } else if name.chars().count() > 255 {
+        Err("Ce nom est trop long.")
+    } else if name.contains(['/', '\\']) || name == "." || name == ".." {
+        Err("Ce nom n'est pas valide.")
+    } else {
+        Ok(name.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_are_checked() {
+        assert_eq!(clean_name("  Docs ").as_deref(), Ok("Docs"));
+        assert!(clean_name("   ").is_err());
+        assert!(clean_name("a/b").is_err());
+        assert!(clean_name("..").is_err());
+        assert!(clean_name(&"x".repeat(256)).is_err());
+    }
 
     #[test]
     fn sizes_use_french_units() {

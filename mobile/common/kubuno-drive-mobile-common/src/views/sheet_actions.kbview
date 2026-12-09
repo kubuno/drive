@@ -1,56 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Drive · Item action sheet - converted from sheet/Sheets.kt + sheet/ItemActions.kt (ActionSheet +
-  ItemActionSheet). A modal bottom sheet over a dimmed backdrop: drag handle, the item name as title, and the
-  action rows (download, rename, move, star, pin, info) plus the danger "trash" row. Drive LIGHT theme.
-  Rendered as a complete overlay screen (the backdrop dims; the sheet docks to the bottom).
+  Drive · Item action sheet (sheet/Sheets.kt ActionSheet + sheet/ItemActions.kt): a bottom sheet over a dimmed
+  backdrop: the item name, then download / details (files only), rename, move, star, and the danger "trash" row.
+  Data: sheet_title, is_file (flag), star_label. A tap on the dimmed top closes it (close_sheet).
 -->
 <Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
        Layout="Dock" BackColor="#73202124">
-
+  <Stack Dock="Top" Height="120" OnClick="close_sheet"/>
   <Stack Dock="Bottom" BackColor="#FFFFFF" CornerRadius="16" Padding="0, 8, 0, 12">
-
-    <!-- Drag handle -->
     <Stack CrossAlign="Center" Padding="0, 0, 0, 2">
       <Panel BackColor="#BDC1C6" CornerRadius="2" Width="40" Height="4"/>
     </Stack>
-
-    <!-- Title (item name) -->
-    <Label Text="Rapport annuel.pdf" Role="Body" FontWeight="SemiBold" ForeColor="#202124"
-           Overflow="Ellipsis" Padding="16, 4, 16, 8"/>
-
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+    <Label Text="{Bind sheet_title}" Role="Body" FontWeight="SemiBold" ForeColor="#202124" Overflow="Ellipsis" Padding="16, 4, 16, 8"/>
+    <Stack x:Name="act_info" Visible="{Bind is_file}" OnClick="sheet_info" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+      <Icon Name="Info" Size="20" ForeColor="#5F6368"/>
+      <Label Stack.Fill="true" Text="Ouvrir et informations" Role="Body" ForeColor="#202124"/>
+    </Stack>
+    <Stack x:Name="act_download" Visible="{Bind is_file}" OnClick="sheet_download" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
       <Icon Name="Download" Size="20" ForeColor="#5F6368"/>
       <Label Stack.Fill="true" Text="Télécharger" Role="Body" ForeColor="#202124"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+    <Stack x:Name="act_share" Visible="{Bind is_file}" OnClick="sheet_share" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+      <Icon Name="Share2" Size="20" ForeColor="#5F6368"/>
+      <Label Stack.Fill="true" Text="Partager par lien" Role="Body" ForeColor="#202124"/>
+    </Stack>
+    <Stack x:Name="act_rename" OnClick="sheet_rename" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
       <Icon Name="Pencil" Size="20" ForeColor="#5F6368"/>
       <Label Stack.Fill="true" Text="Renommer" Role="Body" ForeColor="#202124"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+    <Stack x:Name="act_move" OnClick="sheet_move" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
       <Icon Name="FolderInput" Size="20" ForeColor="#5F6368"/>
       <Label Stack.Fill="true" Text="Déplacer" Role="Body" ForeColor="#202124"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+    <Stack x:Name="act_star" OnClick="sheet_star" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
       <Icon Name="Star" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Ajouter aux favoris" Role="Body" ForeColor="#202124"/>
+      <Label Stack.Fill="true" Text="{Bind star_label}" Role="Body" ForeColor="#202124"/>
     </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="CloudDownload" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Rendre disponible hors-ligne" Role="Body" ForeColor="#202124"/>
-    </Stack>
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
-      <Icon Name="Info" Size="20" ForeColor="#5F6368"/>
-      <Label Stack.Fill="true" Text="Informations" Role="Body" ForeColor="#202124"/>
-    </Stack>
-
     <Separator/>
-
-    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
+    <Stack x:Name="act_trash" OnClick="sheet_trash" Direction="LeftToRight" CrossAlign="Center" Gap="14" Height="52" Padding="16, 0, 16, 0">
       <Icon Name="Trash2" Size="20" ForeColor="#D93025"/>
       <Label Stack.Fill="true" Text="Mettre à la corbeille" Role="Body" ForeColor="#D93025"/>
     </Stack>
-
   </Stack>
-
 </Panel>
