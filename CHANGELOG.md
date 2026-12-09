@@ -10,6 +10,7 @@ number at release time, and CI publishes that section as the GitHub Release note
 ## [Unreleased]
 
 ### Fixed
+- Desktop: Building a desktop `.rsproj` with MSBuild / Visual Studio on Windows no longer fails with an output filename collision: a `desktop/Directory.Build.props` passes `--exclude` to the workspace-wide cargo build so the Linux and macOS entry points, which share the Windows binary name, are not compiled there.
 - Mobile app: the lock file follows the shared mobile crates (builds and tests verified on host and Android).
 
 - **Desktop: details pane dates and byte sizes.** The relative time is now parenthesised after the modified date ("… 14:34 (Il y a 14 secondes)") instead of running into it, and sizes use proper singular/plural ("1 octet", "2 octets") instead of "octet(s)".
