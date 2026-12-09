@@ -40,7 +40,7 @@ pub fn to_long_label(dt: DateTime<Local>, format: DateTimeFormat) -> String {
             let elapsed = Local::now().signed_duration_since(dt);
             let base = format!("{} {}", locale_date(dt, true), locale_time(dt));
             if elapsed.num_days() < 7 && elapsed.num_seconds() >= 0 {
-                format!("{base} {}", application_short_label(dt))
+                format!("{base} ({})", application_short_label(dt))
             } else {
                 base
             }

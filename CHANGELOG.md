@@ -9,6 +9,11 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+### Fixed
+
+- **Desktop: details pane dates and byte sizes.** The relative time is now parenthesised after the modified date ("… 14:34 (Il y a 14 secondes)") instead of running into it, and sizes use proper singular/plural ("1 octet", "2 octets") instead of "octet(s)".
+
+
 ### Changed
 - **Desktop: the framework is updated to `desktop-v0.1.7-alpha`, the portable desktop framework.** The
   desktop app now builds against the released portable framework (shared `desktop/common` crates, Canvas v2
