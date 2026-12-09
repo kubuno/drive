@@ -10,7 +10,7 @@ number at release time, and CI publishes that section as the GitHub Release note
 ## [Unreleased]
 
 ### Added
-- Mobile app: "Envoyer un fichier" opens the system file picker (several files), the viewer's save writes to the device (Downloads on Android, the Files sheet on iOS) and "copy link" uses the system clipboard, through the shared platform services. On Android the picker needs the Java glue (built by `mobile/android/build-apk.sh`, available once the app moves to core tag `mobile-v0.1.3-alpha`); until then the screen says it is not available.
+- Mobile app: "Envoyer un fichier" opens the system file picker (several files), the viewer's save writes to the device (Downloads on Android, the Files sheet on iOS) and "copy link" uses the system clipboard, through the shared platform services. On Android the picker needs the Java glue (built by `mobile/android/build-apk.sh`).
 - Mobile app (Rust): sign in with the shared Kubuno sign-in screens (or reopen the last session), browse your
   folders (list, breadcrumb, back, sort by name / date / size / type in either direction) and sign out from the
   account screen. The former Kotlin screens are being ported one feature at a time.
@@ -23,7 +23,8 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 
 ### Changed
-- Desktop app built on kubuno-desktop 0.1.10-alpha: the ribbon's inline galleries now shrink before groups fold, and colour glyphs are drawn by the shared renderer. The splash screen is centred on the screen.
+- Mobile app built on the Kubuno mobile crates 0.1.3-alpha: on Android the file / photo picker, the camera and notification taps now work.
+- Desktop app built on kubuno-desktop 0.1.9-alpha: the ribbon's inline galleries now shrink before groups fold, and colour glyphs are drawn by the shared renderer.
 - Mobile client now depends on core's mobile crates through the published `mobile-v0.1.2-alpha` tag, so the repository builds on its own.
 - **Desktop: the framework is updated to `desktop-v0.1.7-alpha`, the portable desktop framework.** The
   desktop app now builds against the released portable framework (shared `desktop/common` crates, Canvas v2
