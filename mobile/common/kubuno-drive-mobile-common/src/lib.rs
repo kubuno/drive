@@ -15,6 +15,8 @@
 mod format;
 mod actions;
 mod net;
+mod transfers;
+mod upload;
 mod viewer;
 #[cfg(test)]
 mod testing;
@@ -29,6 +31,8 @@ use net::{Crumb, File, Folder};
 use viewer::{Plan, Preview, Viewer};
 use actions::{close_sheet, confirm_trash, dialog_ok, move_here, move_open, move_up, open_sheet, sheet_info, start_move, start_new_folder, start_rename, toggle_star};
 
+pub use transfers::upload_files;
+pub use upload::{set_picker, PickedFile, Reader};
 pub use viewer::set_save_hook;
 
 /// The `browser.kbview` screen: the folder listing.
@@ -73,6 +77,7 @@ const IDX_BROWSER: usize = 0;
 const IDX_ACCOUNT: usize = 1;
 const IDX_VIEWER: usize = 6;
 const IDX_MOVE_SHEET: usize = 7;
+const IDX_TRANSFERS: usize = 16;
 const IDX_CONFIRM: usize = 8;
 const IDX_NAME_DIALOG: usize = 10;
 const IDX_ITEM_SHEET: usize = 13;
@@ -120,6 +125,7 @@ enum Screen {
     NameDialog,
     Confirm,
     MoveSheet,
+    Transfers,
 }
 
 /// The app state, on the UI thread (the shell runs `setup`, the events and the rendering on one thread).
@@ -152,6 +158,10 @@ struct State {
     dialog_error: String,
     /// The destination picker of a move.
     mover: Mover,
+    /// The uploads of this session, and the line the transfers screen shows when there is something to say.
+    transfers: Vec<transfers::Transfer>,
+    transfers_note: String,
+    next_transfer: u64,
 }
 
 /// An item (file or folder) picked from the listing.
@@ -201,6 +211,9 @@ impl State {
             dialog: Dialog::Rename,
             dialog_error: String::new(),
             mover: Mover { path: Vec::new(), folders: Vec::new(), status: String::new(), gen: 0 },
+            transfers: Vec::new(),
+            transfers_note: String::new(),
+            next_transfer: 0,
         }
     }
 
@@ -315,7 +328,7 @@ fn build_scope(s: &State) -> Scope {
         .set("account_handle", handle)
         .set("account_email", s.account_email.clone())
         .set("account_server", s.account_server.clone());
-    let base = actions::extend(base, s);
+    let base = transfers::extend(actions::extend(base, s), s);
     match &s.viewer {
         Some(v) => viewer::extend(base, v),
         None => base,
@@ -343,6 +356,7 @@ fn view_index() -> usize {
         Screen::NameDialog => IDX_NAME_DIALOG,
         Screen::Confirm => IDX_CONFIRM,
         Screen::MoveSheet => IDX_MOVE_SHEET,
+        Screen::Transfers => IDX_TRANSFERS,
     }
 }
 
@@ -388,6 +402,10 @@ fn on_event(ev: &TapEvent) {
         "move_here" => move_here(),
         "close_viewer" => close_viewer(),
         "download_file" => download_file(),
+        "start_upload" => transfers::start_upload(),
+        "close_transfers" => close_sheet(),
+        "clear_done" => transfers::clear_done(),
+        "retry_transfer" => transfers::retry(ev.item),
         "open_account" => set_screen(Screen::Account),
         "close_account" => set_screen(Screen::Browser),
         "sign_out" => sign_out(),
@@ -749,6 +767,7 @@ mod tests {
         assert_eq!(VIEWS[IDX_ACCOUNT], ACCOUNT);
         assert_eq!(VIEWS[IDX_SORT_SHEET], SORT_SHEET);
         assert_eq!(VIEWS[IDX_VIEWER], VIEWER);
+        assert_eq!(VIEWS[IDX_TRANSFERS], TRANSFERS);
         assert_eq!(VIEWS[SIGNIN_FIRST], kubuno_mobile_signin::SERVER);
         assert_eq!(VIEWS.len(), SIGNIN_FIRST + 3);
     }

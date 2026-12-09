@@ -1,69 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Drive · Transfers screen - converted from transfers/TransfersScreen.kt. The upload/download queue with
-  progress, retry and "clear completed". Rows inlined (TransferRow): direction icon + name + state/bytes +
-  a ProgressBar while running. Drive LIGHT theme, logical px (~390 wide). Screen root is a Panel.
+  Drive · Transfers (transfers/TransfersScreen.kt): the uploads of this session with their progress. Data:
+  has_transfers_status + transfers_status (an empty-list or "picker unavailable" line) and "transfers" (name, line:
+  "En attente" / "Envoi · 42 Mo / 120 Mo" / "Terminé" / the failure, percent, is_failed, is_done, is_running).
+  Events: close_transfers, clear_done, retry_transfer (item), start_upload (the picker).
 -->
 <Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
        Layout="Dock" BackColor="#FFFFFF">
-
   <Stack Dock="Top">
     <Stack Direction="LeftToRight" CrossAlign="Center" Gap="8" Height="56" Padding="8, 0, 12, 0" BackColor="#FFFFFF">
-      <IconButton Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
+      <IconButton x:Name="transfers_back" OnClick="close_transfers" Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
       <Label Stack.Fill="true" Text="Transferts" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124"/>
-      <Button Text="Effacer terminés" Variant="Text" Size="Sm"/>
+      <Button x:Name="transfers_clear" Text="Effacer terminés" Variant="Text" Size="Sm" OnClick="clear_done"/>
     </Stack>
     <Separator/>
   </Stack>
-
   <ScrollArea Dock="Fill">
-    <Stack Gap="0" Padding="24, 8, 24, 24">
-      <Stack CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" BackColor="#FFFFFF">
-
-        <!-- Running upload -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
+    <Stack Gap="12" Padding="16, 12, 16, 24">
+      <Label Visible="{Bind has_transfers_status}" Text="{Bind transfers_status}" Role="Body" ForeColor="#5F6368" Overflow="Wrap" TextAlign="TopCenter" Padding="16, 16, 16, 8"/>
+      <Repeater Items="transfers" Gap="0">
+        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12" BorderBrush="#F1F3F4" BorderThickness="1">
           <Icon Name="Upload" Size="24" ForeColor="#1A73E8"/>
-          <Stack Stack.Fill="true" Gap="6">
-            <Label Text="Vacances 2026.zip" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Envoi · 42 Mo / 120 Mo" Role="Meta" ForeColor="#80868B"/>
-            <ProgressBar Value="35" Variant="Primary"/>
+          <Stack Stack.Fill="true" Gap="4">
+            <Label Text="{Bind name}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
+            <Label Visible="{Bind is_running}" Text="{Bind line}" Role="Meta" ForeColor="#80868B" Overflow="Ellipsis"/>
+            <Label Visible="{Bind is_done}" Text="{Bind line}" Role="Meta" ForeColor="#1E8E3E" Overflow="Ellipsis"/>
+            <Label x:Name="transfer_failed" Visible="{Bind is_failed}" OnClick="retry_transfer" Text="{Bind line}" Role="Meta" ForeColor="#D93025" Overflow="Wrap"/>
           </Stack>
         </Stack>
-        <Separator/>
-
-        <!-- Queued download -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Icon Name="Download" Size="24" ForeColor="#1A73E8"/>
-          <Stack Stack.Fill="true" Gap="6">
-            <Label Text="Présentation.pptx" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="En file · 0 Mo / 8 Mo" Role="Meta" ForeColor="#80868B"/>
-            <ProgressBar Value="0" Variant="Primary"/>
-          </Stack>
-        </Stack>
-        <Separator/>
-
-        <!-- Done -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Icon Name="Download" Size="24" ForeColor="#1E8E3E"/>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Contrat.pdf" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Terminé · 1,2 Mo" Role="Meta" ForeColor="#80868B"/>
-          </Stack>
-        </Stack>
-        <Separator/>
-
-        <!-- Failed (retry) -->
-        <Stack Direction="LeftToRight" CrossAlign="Center" Gap="12" Padding="8, 12, 8, 12">
-          <Icon Name="Upload" Size="24" ForeColor="#D93025"/>
-          <Stack Stack.Fill="true" Gap="2">
-            <Label Text="Film anniversaire.mov" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/>
-            <Label Text="Échec · 0 Mo / 540 Mo" Role="Meta" ForeColor="#80868B"/>
-          </Stack>
-          <IconButton Icon="RefreshCw" Diameter="36" IconSize="20" IconColor="#1A73E8"/>
-        </Stack>
-
-      </Stack>
+      </Repeater>
+      <Button x:Name="transfers_upload" Text="Envoyer un fichier" Variant="Primary" Size="Lg" OnClick="start_upload"/>
     </Stack>
   </ScrollArea>
-
 </Panel>
