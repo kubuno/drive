@@ -23,7 +23,7 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 
 ### Changed
-- Desktop app built on kubuno-desktop 0.1.9-alpha: the ribbon's inline galleries now shrink before groups fold, and colour glyphs are drawn by the shared renderer.
+- Desktop app built on kubuno-desktop 0.1.10-alpha: the ribbon's inline galleries now shrink before groups fold, and colour glyphs are drawn by the shared renderer. The splash screen is centred on the screen.
 - Mobile client now depends on core's mobile crates through the published `mobile-v0.1.2-alpha` tag, so the repository builds on its own.
 - **Desktop: the framework is updated to `desktop-v0.1.7-alpha`, the portable desktop framework.** The
   desktop app now builds against the released portable framework (shared `desktop/common` crates, Canvas v2
