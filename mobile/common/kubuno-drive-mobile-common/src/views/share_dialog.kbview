@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Drive · Share by link: a centred card over a dimmed backdrop showing the public link of a file. Data: share_link
+  (+ has_share_link), share_status (+ has_share_status). Events: copy_link, close_sheet.
+-->
+<Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
+       Layout="Dock" BackColor="#73202124">
+  <Stack Dock="Fill" Justify="Center" CrossAlign="Center" Padding="24, 0, 24, 0">
+    <Stack BackColor="#FFFFFF" CornerRadius="12" Elevation="Lg" Width="320" Padding="20, 20, 20, 16" Gap="14">
+      <Label Text="Partager par lien" Role="Subtitle" FontWeight="SemiBold" ForeColor="#202124"/>
+      <Stack Visible="{Bind has_share_link}" BackColor="#F1F3F4" CornerRadius="8" Padding="10, 10, 10, 10">
+        <Label Text="{Bind share_link}" Role="Meta" ForeColor="#1A73E8" Overflow="Wrap"/>
+      </Stack>
+      <Label Visible="{Bind has_share_status}" Text="{Bind share_status}" Role="Meta" ForeColor="#5F6368" Overflow="Wrap"/>
+      <Stack Direction="LeftToRight" Justify="End" CrossAlign="Center" Gap="8">
+        <Button x:Name="share_close" Text="Fermer" Variant="Ghost" Size="Sm" OnClick="close_sheet"/>
+        <Button x:Name="share_copy" Visible="{Bind has_share_link}" Text="Copier le lien" Variant="Primary" Size="Sm" OnClick="copy_link"/>
+      </Stack>
+    </Stack>
+  </Stack>
+</Panel>

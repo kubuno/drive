@@ -51,6 +51,11 @@ pub struct File {
     pub created_at: String,
     #[serde(default)]
     pub updated_at: String,
+    /// Only in search results: the matching passage and the folder holding the file.
+    #[serde(default)]
+    pub snippet: Option<String>,
+    #[serde(default)]
+    pub folder_path: Option<String>,
 }
 
 /// One step of a breadcrumb (root first).
@@ -174,6 +179,92 @@ pub async fn trash(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), Api
 pub async fn toggle_star(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), ApiError> {
     api.send(ApiRequest::post(item_path(id, is_folder, "star")).idempotency_key(new_key())).await?;
     Ok(())
+}
+
+// ── Lists ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+struct SearchResponse {
+    #[serde(default)]
+    results: Vec<File>,
+}
+
+#[derive(Deserialize)]
+struct RecentResponse {
+    #[serde(default)]
+    recent: Vec<File>,
+}
+
+/// Full-text search of the user's files (`GET /search`).
+pub async fn search(api: &ApiClient, query: &str) -> Result<Vec<File>, ApiError> {
+    let req = ApiRequest::get(format!("{DRIVE}/search")).query("q", query).query("limit", 50);
+    let parsed: SearchResponse = api.send(req).await?.json()?;
+    Ok(parsed.results)
+}
+
+/// The files opened lately, newest first (`GET /recent`).
+pub async fn recent(api: &ApiClient) -> Result<Vec<File>, ApiError> {
+    let parsed: RecentResponse = api.send(ApiRequest::get(format!("{DRIVE}/recent")).query("limit", 50)).await?.json()?;
+    Ok(parsed.recent)
+}
+
+/// The starred files (`GET /?starred=true`).
+pub async fn starred_files(api: &ApiClient) -> Result<Vec<File>, ApiError> {
+    let req = ApiRequest::get(format!("{DRIVE}/")).query("starred", "true").query("limit", PAGE_LIMIT);
+    let parsed: FilesResponse = api.send(req).await?.json()?;
+    Ok(parsed.files)
+}
+
+/// The trashed files and folders.
+pub async fn trashed(api: &ApiClient) -> Result<(Vec<Folder>, Vec<File>), ApiError> {
+    let folders = ApiRequest::get(format!("{DRIVE}/folders")).query("trashed", "true").query("limit", PAGE_LIMIT);
+    let files = ApiRequest::get(format!("{DRIVE}/")).query("trashed", "true").query("limit", PAGE_LIMIT);
+    let folders: FoldersResponse = api.send(folders).await?.json()?;
+    let files: FilesResponse = api.send(files).await?.json()?;
+    Ok((folders.folders, files.files))
+}
+
+/// The ancestors of a folder, root first, the folder itself last (`GET /folders/{id}`).
+pub async fn folder_path(api: &ApiClient, id: &str) -> Result<Vec<Crumb>, ApiError> {
+    #[derive(Deserialize)]
+    struct Detail {
+        #[serde(default)]
+        ancestors: Vec<Crumb>,
+        folder: Folder,
+    }
+    let detail: Detail = api.send(ApiRequest::get(format!("{DRIVE}/folders/{id}"))).await?.json()?;
+    let mut path = detail.ancestors;
+    path.push(Crumb { id: detail.folder.id, name: detail.folder.name });
+    Ok(path)
+}
+
+/// Take an item out of the trash.
+pub async fn restore(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), ApiError> {
+    api.send(ApiRequest::post(item_path(id, is_folder, "restore")).idempotency_key(new_key())).await?;
+    Ok(())
+}
+
+/// Delete an item for good (it must be confirmed by the user first).
+pub async fn delete_forever(api: &ApiClient, id: &str, is_folder: bool) -> Result<(), ApiError> {
+    let path = if is_folder { format!("{DRIVE}/folders/{id}") } else { format!("{DRIVE}/{id}") };
+    api.send(ApiRequest::delete(path)).await?;
+    Ok(())
+}
+
+/// Create a public link to a file (`POST /shares`) and return its address on `server`.
+pub async fn share_link(api: &ApiClient, file_id: &str) -> Result<String, ApiError> {
+    #[derive(Deserialize)]
+    struct Out {
+        share: Share,
+    }
+    #[derive(Deserialize)]
+    struct Share {
+        token: Option<String>,
+    }
+    let body = serde_json::json!({ "file_id": file_id, "can_download": true });
+    let out: Out = api.send(ApiRequest::post(format!("{DRIVE}/shares")).json(body).idempotency_key(new_key())).await?.json()?;
+    let token = out.share.token.filter(|t| !t.is_empty()).ok_or_else(|| ApiError::Decode("the share has no link".into()))?;
+    Ok(format!("{}{DRIVE}/share/{token}", api.base_url().trim_end_matches('/')))
 }
 
 #[cfg(test)]

@@ -14,6 +14,7 @@
 
 mod format;
 mod actions;
+mod lists;
 mod net;
 mod transfers;
 mod upload;
@@ -33,6 +34,7 @@ use actions::{close_sheet, confirm_trash, dialog_ok, move_here, move_open, move_
 
 pub use transfers::upload_files;
 pub use upload::{set_picker, PickedFile, Reader};
+pub use lists::set_clipboard_hook;
 pub use viewer::set_save_hook;
 
 /// The `browser.kbview` screen: the folder listing.
@@ -43,8 +45,8 @@ pub const ACCOUNT: &str = include_str!("views/account.kbview");
 pub const BROWSER_GRID: &str = include_str!("views/browser_grid.kbview");
 /// The `device_accounts.kbview` screen.
 pub const DEVICE_ACCOUNTS: &str = include_str!("views/device_accounts.kbview");
-/// The `drawer.kbview` screen.
-pub const DRAWER: &str = include_str!("views/drawer.kbview");
+/// The `share_dialog.kbview` screen: the public link of a file.
+pub const SHARE_DIALOG: &str = include_str!("views/share_dialog.kbview");
 /// The `empty_folder.kbview` screen.
 pub const EMPTY_FOLDER: &str = include_str!("views/empty_folder.kbview");
 /// The `viewer.kbview` screen: a file preview with its details.
@@ -78,6 +80,11 @@ const IDX_ACCOUNT: usize = 1;
 const IDX_VIEWER: usize = 6;
 const IDX_MOVE_SHEET: usize = 7;
 const IDX_TRANSFERS: usize = 16;
+const IDX_SHARE: usize = 4;
+const IDX_RECENT: usize = 9;
+const IDX_SEARCH: usize = 11;
+const IDX_STARRED: usize = 15;
+const IDX_TRASH: usize = 17;
 const IDX_CONFIRM: usize = 8;
 const IDX_NAME_DIALOG: usize = 10;
 const IDX_ITEM_SHEET: usize = 13;
@@ -91,7 +98,7 @@ pub const VIEWS: &[&str] = &[
     ACCOUNT,
     BROWSER_GRID,
     DEVICE_ACCOUNTS,
-    DRAWER,
+    SHARE_DIALOG,
     EMPTY_FOLDER,
     VIEWER,
     MOVE_SHEET,
@@ -126,6 +133,13 @@ enum Screen {
     Confirm,
     MoveSheet,
     Transfers,
+    /// The lists that sit beside the folder browser (the bottom tabs).
+    Search,
+    Recent,
+    Starred,
+    Trash,
+    /// The public link of a file.
+    Share,
 }
 
 /// The app state, on the UI thread (the shell runs `setup`, the events and the rendering on one thread).
@@ -162,6 +176,12 @@ struct State {
     transfers: Vec<transfers::Transfer>,
     transfers_note: String,
     next_transfer: u64,
+    /// The screen the sheets, dialogs and the viewer go back to (the browser, or one of the list tabs).
+    base: Screen,
+    /// The list tab on screen.
+    list: lists::ListState,
+    /// The confirmation on screen is for deleting for good (the trash), not for trashing.
+    confirm_delete: bool,
 }
 
 /// An item (file or folder) picked from the listing.
@@ -171,6 +191,8 @@ struct Target {
     name: String,
     is_folder: bool,
     starred: bool,
+    /// The file itself, for a file (the viewer opens from it).
+    file: Option<File>,
 }
 
 /// What the name dialog asks for.
@@ -214,6 +236,9 @@ impl State {
             transfers: Vec::new(),
             transfers_note: String::new(),
             next_transfer: 0,
+            base: Screen::Browser,
+            list: lists::ListState::new(),
+            confirm_delete: false,
         }
     }
 
@@ -328,7 +353,7 @@ fn build_scope(s: &State) -> Scope {
         .set("account_handle", handle)
         .set("account_email", s.account_email.clone())
         .set("account_server", s.account_server.clone());
-    let base = transfers::extend(actions::extend(base, s), s);
+    let base = lists::extend(transfers::extend(actions::extend(base, s), s), s);
     match &s.viewer {
         Some(v) => viewer::extend(base, v),
         None => base,
@@ -357,6 +382,11 @@ fn view_index() -> usize {
         Screen::Confirm => IDX_CONFIRM,
         Screen::MoveSheet => IDX_MOVE_SHEET,
         Screen::Transfers => IDX_TRANSFERS,
+        Screen::Search => IDX_SEARCH,
+        Screen::Recent => IDX_RECENT,
+        Screen::Starred => IDX_STARRED,
+        Screen::Trash => IDX_TRASH,
+        Screen::Share => IDX_SHARE,
     }
 }
 
@@ -406,8 +436,21 @@ fn on_event(ev: &TapEvent) {
         "close_transfers" => close_sheet(),
         "clear_done" => transfers::clear_done(),
         "retry_transfer" => transfers::retry(ev.item),
+        "show_files" => lists::show_files(),
+        "show_recent" => lists::show(Screen::Recent),
+        "show_starred" => lists::show(Screen::Starred),
+        "show_trash" => lists::show(Screen::Trash),
+        "open_search" => lists::show(Screen::Search),
+        "search_submit" => lists::search_submit(),
+        "refresh_list" => lists::load(),
+        "row_open" => lists::row_open(ev.item),
+        "row_more" => lists::row_more(ev.item),
+        "row_restore" => lists::row_restore(ev.item),
+        "row_delete" => lists::row_delete(ev.item),
+        "sheet_share" => lists::start_share(),
+        "copy_link" => lists::copy_link(),
         "open_account" => set_screen(Screen::Account),
-        "close_account" => set_screen(Screen::Browser),
+        "close_account" => close_sheet(),
         "sign_out" => sign_out(),
         _ => {}
     }
@@ -479,7 +522,7 @@ fn set_sort(field: Option<SortField>, descending: Option<bool>) {
         let mut s = s.borrow_mut();
         if let Some(f) = field {
             s.sort = f;
-            s.screen = Screen::Browser;
+            s.screen = s.base;
         }
         if let Some(d) = descending {
             s.descending = d;
@@ -516,6 +559,36 @@ fn go_up() {
     if moved.is_some() {
         load_folder();
     }
+}
+
+/// Open the folder `id` from elsewhere than the browser (a list row): show it in the browser at once, then learn its
+/// ancestors for the breadcrumb and the way back up.
+fn open_folder_by_id(id: String, name: String) {
+    let Some(api) = api() else { return };
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.base = Screen::Browser;
+        s.screen = Screen::Browser;
+        s.list.clear();
+        s.path = vec![Crumb { id: id.clone(), name }];
+        s.folders.clear();
+        s.files.clear();
+    });
+    load_folder();
+    spawn(async move {
+        let result = net::folder_path(&api, &id).await;
+        post_ui(move || {
+            STATE.with(|s| {
+                let mut s = s.borrow_mut();
+                if let (Ok(path), Some(last)) = (result, s.path.last()) {
+                    if path.last().is_some_and(|c| c.id == last.id) {
+                        s.path = path;
+                    }
+                }
+            });
+            publish();
+        });
+    });
 }
 
 // ── The viewer ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -602,7 +675,7 @@ fn close_viewer() {
         if let Some(v) = s.viewer.take() {
             unregister_dynamic_image(&image_key(&v.file.id));
         }
-        s.screen = Screen::Browser;
+        s.screen = s.base;
     });
     publish();
 }
@@ -665,6 +738,8 @@ fn signed_in(session: Session) {
         s.account_server = session.account.server.split_once("://").map_or(session.account.server.clone(), |(_, h)| h.into());
         s.session = Some(session);
         s.screen = Screen::Browser;
+        s.base = Screen::Browser;
+        s.list.clear();
         s.path.clear();
         s.folders.clear();
         s.files.clear();
@@ -768,6 +843,11 @@ mod tests {
         assert_eq!(VIEWS[IDX_SORT_SHEET], SORT_SHEET);
         assert_eq!(VIEWS[IDX_VIEWER], VIEWER);
         assert_eq!(VIEWS[IDX_TRANSFERS], TRANSFERS);
+        assert_eq!(VIEWS[IDX_SHARE], SHARE_DIALOG);
+        assert_eq!(VIEWS[IDX_RECENT], RECENT);
+        assert_eq!(VIEWS[IDX_SEARCH], SEARCH);
+        assert_eq!(VIEWS[IDX_STARRED], STARRED);
+        assert_eq!(VIEWS[IDX_TRASH], TRASH);
         assert_eq!(VIEWS[SIGNIN_FIRST], kubuno_mobile_signin::SERVER);
         assert_eq!(VIEWS.len(), SIGNIN_FIRST + 3);
     }

@@ -28,10 +28,17 @@ pub fn extend(base: Scope, s: &State) -> Scope {
         .set("ok_create", flag(create))
         .set("has_dialog_error", flag(!s.dialog_error.is_empty()))
         .set("dialog_error", s.dialog_error.clone())
-        .set("confirm_title", "Mettre à la corbeille ?")
-        .set("confirm_message", format!("« {name} » sera placé dans la corbeille. Vous pourrez le restaurer."))
-        .set("ok_trash", flag(true))
-        .set("ok_delete", flag(false))
+        .set("confirm_title", if s.confirm_delete { "Supprimer définitivement ?" } else { "Mettre à la corbeille ?" })
+        .set(
+            "confirm_message",
+            if s.confirm_delete {
+                format!("« {name} » sera supprimé pour toujours. Cette action est irréversible.")
+            } else {
+                format!("« {name} » sera placé dans la corbeille. Vous pourrez le restaurer.")
+            },
+        )
+        .set("ok_trash", flag(!s.confirm_delete))
+        .set("ok_delete", flag(s.confirm_delete))
         .set("move_title", format!("Déplacer « {name} »"))
         .set("move_where", move_where)
         .set("has_move_parent", flag(!s.mover.path.is_empty()))
@@ -47,7 +54,8 @@ pub fn close_sheet() {
         let mut s = s.borrow_mut();
         s.dialog_error.clear();
         s.mover.gen = s.mover.gen.wrapping_add(1);
-        s.screen = Screen::Browser;
+        s.confirm_delete = false;
+        s.screen = s.base;
     });
     input_blur();
     publish();
@@ -59,9 +67,9 @@ pub fn open_sheet(item: Option<usize>, is_folder: bool) {
         let s = s.borrow();
         let i = item?;
         if is_folder {
-            s.folders.get(i).map(|f| Target { id: f.id.clone(), name: f.name.clone(), is_folder: true, starred: f.is_starred })
+            s.folders.get(i).map(|f| Target { id: f.id.clone(), name: f.name.clone(), is_folder: true, starred: f.is_starred, file: None })
         } else {
-            s.files.get(i).map(|f| Target { id: f.id.clone(), name: f.name.clone(), is_folder: false, starred: f.is_starred })
+            s.files.get(i).map(|f| Target { id: f.id.clone(), name: f.name.clone(), is_folder: false, starred: f.is_starred, file: Some(f.clone()) })
         }
     });
     if let Some(t) = found {
@@ -74,8 +82,7 @@ pub fn open_sheet(item: Option<usize>, is_folder: bool) {
 pub fn sheet_info() {
     let file = STATE.with(|s| {
         let s = s.borrow();
-        let id = s.target.as_ref().filter(|t| !t.is_folder)?.id.clone();
-        s.files.iter().find(|f| f.id == id).cloned()
+        s.target.as_ref().filter(|t| !t.is_folder)?.file.clone()
     });
     if let Some(file) = file {
         open_viewer(file);
@@ -105,9 +112,24 @@ pub fn start_new_folder() {
     input_focus(DIALOG_FIELD);
 }
 
+/// Run a change (outside a dialog) off the UI thread: [`run_change`].
+pub fn run<F, Fut>(change: F)
+where
+    F: FnOnce(ApiClient) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = Result<(), ApiError>> + Send + 'static,
+{
+    run_change(false, change);
+}
+
+/// Ask before deleting the target for good (the trash).
+pub fn ask_delete() {
+    STATE.with(|s| s.borrow_mut().confirm_delete = true);
+    set_screen(Screen::Confirm);
+}
+
 /// Run a change off the UI thread. A rejected change in a dialog says why in the dialog; elsewhere the listing's status
 /// line does. An expired session goes back to sign-in.
-fn run_change<F, Fut>(in_dialog: bool, change: F)
+pub fn run_change<F, Fut>(in_dialog: bool, change: F)
 where
     F: FnOnce(ApiClient) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = Result<(), ApiError>> + Send + 'static,
@@ -124,11 +146,11 @@ fn finish_change(result: Result<(), ApiError>, in_dialog: bool) {
         Ok(()) => {
             STATE.with(|s| {
                 let mut s = s.borrow_mut();
-                s.screen = Screen::Browser;
+                s.screen = s.base;
                 s.dialog_error.clear();
             });
             input_blur();
-            load_folder();
+            reload_base();
         }
         Err(e) if session_expired(&e) => begin_sign_in(),
         Err(e) => {
@@ -143,7 +165,7 @@ fn finish_change(result: Result<(), ApiError>, in_dialog: bool) {
                 if in_dialog {
                     s.dialog_error = why;
                 } else {
-                    s.screen = Screen::Browser;
+                    s.screen = s.base;
                     s.status = why;
                 }
             });
@@ -183,7 +205,20 @@ pub fn toggle_star() {
 /// The confirmation was accepted: put the target in the trash.
 pub fn confirm_trash() {
     let Some(t) = STATE.with(|s| s.borrow().target.clone()) else { return };
-    run_change(false, move |api| async move { net::trash(&api, &t.id, t.is_folder).await });
+    if STATE.with(|s| s.borrow().confirm_delete) {
+        run_change(false, move |api| async move { net::delete_forever(&api, &t.id, t.is_folder).await });
+    } else {
+        run_change(false, move |api| async move { net::trash(&api, &t.id, t.is_folder).await });
+    }
+}
+
+/// Reload what the base screen shows (the folder, or the list tab).
+fn reload_base() {
+    if STATE.with(|s| s.borrow().base) == Screen::Browser {
+        load_folder();
+    } else {
+        crate::lists::load();
+    }
 }
 
 // ── Moving ────────────────────────────────────────────────────────────────────────────────────────────────────────
