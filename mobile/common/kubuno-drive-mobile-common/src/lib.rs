@@ -17,6 +17,7 @@ mod actions;
 mod lists;
 mod net;
 mod transfers;
+mod platform;
 mod upload;
 mod viewer;
 #[cfg(test)]
@@ -790,6 +791,7 @@ fn sign_out() {
 /// Reopen the last session (or start the sign-in). The shell calls it once, on its UI thread, after installing the OS
 /// secret store and before the first frame (through [`APP`]).
 pub fn setup() {
+    platform::install_hooks();
     match Session::restore_last(platform_store()) {
         Ok(Some(session)) => signed_in(session),
         Ok(None) => begin_sign_in(),
