@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 
 use kubuno_mobile_render::{render_view, FontHandle};
-use kubuno_drive_mobile_common::{setup, VIEWS};
+use kubuno_drive_mobile_common::{preview_data, VIEWS};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -28,8 +28,8 @@ fn main() {
     }
     std::fs::create_dir_all(&out).expect("create out dir");
 
-    // Register what the screens need, as the shell does before the first frame.
-    setup();
+    // Fill the data context with a sample drive (the real app fills it from the server).
+    preview_data();
     for (i, src) in VIEWS.iter().enumerate() {
         let t = std::time::Instant::now();
         let pm = render_view(src, width, height, Some(&font), None).expect("render");

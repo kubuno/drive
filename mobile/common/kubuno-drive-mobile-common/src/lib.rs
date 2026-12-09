@@ -987,3 +987,61 @@ ligne deux"));
         assert!(STATE.with(|s| s.borrow().viewer.is_none()));
     }
 }
+
+/// Fill the data context with a sample drive, for tools that render the screens off-device (the `render_views`
+/// example): nothing here talks to a server or touches the real state of a running app.
+#[doc(hidden)]
+pub fn preview_data() {
+    let file = |id: &str, name: &str, mime: &str, size: i64, starred: bool| File {
+        id: id.into(),
+        name: name.into(),
+        mime_type: mime.into(),
+        size_bytes: size,
+        is_starred: starred,
+        updated_at: "2026-06-30T09:00:00Z".into(),
+        created_at: "2026-06-01T09:00:00Z".into(),
+        ..File::default()
+    };
+    let mut s = State::new();
+    s.account_label = "Camille Martin".into();
+    s.account_email = "camille@kubuno.com".into();
+    s.account_username = "camille".into();
+    s.account_server = "dev.kubuno.com".into();
+    s.path = vec![Crumb { id: "d1".into(), name: "Documents".into() }];
+    s.folders = vec![
+        Folder { id: "f1".into(), name: "Comptabilité".into(), ..Folder::default() },
+        Folder { id: "f2".into(), name: "Photos".into(), is_starred: true, ..Folder::default() },
+    ];
+    s.files = vec![
+        file("a", "Rapport annuel.pdf", "application/pdf", 2_516_582, true),
+        file("b", "Plage.jpg", "image/jpeg", 5_347_737, false),
+        file("c", "Budget 2026.xlsx", "application/vnd.ms-excel", 188_416, false),
+        file("d", "Notes de réunion.txt", "text/plain", 3_200, false),
+    ];
+    s.target = s.files.first().map(|f| Target { id: f.id.clone(), name: f.name.clone(), is_folder: false, starred: true, file: Some(f.clone()) });
+    s.viewer = Some(Viewer {
+        file: s.files[3].clone(),
+        preview: Preview::Text("Réunion du 30 juin\n- Valider le budget\n- Préparer le rapport annuel\n- Planifier la migration".into()),
+        save_status: String::new(),
+    });
+    s.list.folders = vec![Folder { id: "t".into(), name: "Ancien dossier".into(), ..Folder::default() }];
+    s.list.files = s.files.clone();
+    s.list.share_link = "https://dev.kubuno.com/api/v1/drive/share/Zk3pQ8xW1a".into();
+    s.list.share_status = "Toute personne disposant de ce lien peut télécharger le fichier.".into();
+    s.mover.path = vec![Crumb { id: "d1".into(), name: "Documents".into() }];
+    s.mover.folders = s.folders.clone();
+    s.confirm_delete = false;
+    let pick = |name: &str, size: u64, sent: u64, state: transfers::TState| transfers::Transfer {
+        id: size,
+        file: PickedFile { name: name.into(), mime: String::new(), size, read: std::sync::Arc::new(|_, _| Ok(Vec::new())) },
+        folder: None,
+        sent,
+        state,
+    };
+    s.transfers = vec![
+        pick("Vacances 2026.zip", 120_000_000, 42_000_000, transfers::TState::Running),
+        pick("Facture.pdf", 90_000, 90_000, transfers::TState::Done),
+        pick("Video.mp4", 900_000_000, 0, transfers::TState::Failed("Espace insuffisant.".into())),
+    ];
+    set_data(build_scope(&s));
+}

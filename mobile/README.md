@@ -24,7 +24,9 @@ In Visual Studio the projects are in the module's solution, under `Mobile/Common
 
 This app is the Visual Studio (Kubuno views) migration of the module's Kotlin/Jetpack Compose app, which lived in
 `mobile/` before this layout and stays in the git history as the functional reference. The screens are converted;
-the behaviour (data, server calls, offline, notifications…) is still to be migrated from it.
+sign-in, browsing (sort, breadcrumbs), preview (images, text), upload, create/rename/move/star/trash, search, recent, favourites, trash, transfers and sharing by link are ported and tested against a mock server.
+
+Not ported yet: the local offline database, the outbox and delta sync, automatic upload, offline pinning, the settings screen, the grid layout, and the OS hooks (file picker `set_picker`, saving `set_save_hook`, clipboard `set_clipboard_hook`) that the Android and iOS shells must still install.
 
 ## Build
 
