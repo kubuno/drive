@@ -9,6 +9,9 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+### Changed
+- Mobile app built on the Kubuno mobile crates 0.1.5-alpha.
+
 ### Added
 - Mobile app: "Envoyer un fichier" opens the system file picker (several files), the viewer's save writes to the device (Downloads on Android, the Files sheet on iOS) and "copy link" uses the system clipboard, through the shared platform services. On Android the picker needs the Java glue (built by `mobile/android/build-apk.sh`).
 - Mobile app (Rust): sign in with the shared Kubuno sign-in screens (or reopen the last session), browse your
