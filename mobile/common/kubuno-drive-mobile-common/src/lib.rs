@@ -14,16 +14,20 @@
 
 mod format;
 mod net;
+mod viewer;
 #[cfg(test)]
 mod testing;
 
 use std::cell::RefCell;
 
 use kubuno_mobile_account::{platform_store, spawn, ApiClient, ApiError, ErrorClass, Session};
-use kubuno_mobile_render::{post_ui, set_data, App, Scope, TapEvent};
+use kubuno_mobile_render::{post_ui, register_dynamic_image, set_data, unregister_dynamic_image, App, Scope, TapEvent};
 
 use format::{date_text, size_text, sort_files, sort_folders, Kind, SortField};
 use net::{Crumb, File, Folder};
+use viewer::{Plan, Preview, Viewer};
+
+pub use viewer::set_save_hook;
 
 /// The `browser.kbview` screen: the folder listing.
 pub const BROWSER: &str = include_str!("views/browser.kbview");
@@ -37,8 +41,8 @@ pub const DEVICE_ACCOUNTS: &str = include_str!("views/device_accounts.kbview");
 pub const DRAWER: &str = include_str!("views/drawer.kbview");
 /// The `empty_folder.kbview` screen.
 pub const EMPTY_FOLDER: &str = include_str!("views/empty_folder.kbview");
-/// The `info_sheet.kbview` screen.
-pub const INFO_SHEET: &str = include_str!("views/info_sheet.kbview");
+/// The `viewer.kbview` screen: a file preview with its details.
+pub const VIEWER: &str = include_str!("views/viewer.kbview");
 /// The `move_sheet.kbview` screen.
 pub const MOVE_SHEET: &str = include_str!("views/move_sheet.kbview");
 /// The `newfolder_dialog.kbview` screen.
@@ -65,6 +69,7 @@ pub const TRASH: &str = include_str!("views/trash.kbview");
 /// Where each wired screen sits in [`VIEWS`].
 const IDX_BROWSER: usize = 0;
 const IDX_ACCOUNT: usize = 1;
+const IDX_VIEWER: usize = 6;
 const IDX_SORT_SHEET: usize = 14;
 /// Where the shared sign-in screens start in [`VIEWS`].
 const SIGNIN_FIRST: usize = 18;
@@ -77,7 +82,7 @@ pub const VIEWS: &[&str] = &[
     DEVICE_ACCOUNTS,
     DRAWER,
     EMPTY_FOLDER,
-    INFO_SHEET,
+    VIEWER,
     MOVE_SHEET,
     NEWFOLDER_DIALOG,
     RECENT,
@@ -104,6 +109,7 @@ enum Screen {
     Browser,
     Account,
     SortSheet,
+    Viewer,
 }
 
 /// The app state, on the UI thread (the shell runs `setup`, the events and the rendering on one thread).
@@ -125,6 +131,10 @@ struct State {
     gen: u64,
     sort: SortField,
     descending: bool,
+    /// The file open in the viewer.
+    viewer: Option<Viewer>,
+    /// Bumped on every viewer open or close, so a late preview for a closed viewer is ignored.
+    viewer_gen: u64,
 }
 
 impl State {
@@ -143,6 +153,8 @@ impl State {
             gen: 0,
             sort: SortField::Name,
             descending: false,
+            viewer: None,
+            viewer_gen: 0,
         }
     }
 
@@ -231,7 +243,7 @@ fn build_scope(s: &State) -> Scope {
         (false, true) => format!("@{}", s.account_username),
         _ => s.account_server.clone(),
     };
-    Scope::new()
+    let base = Scope::new()
         .set("title", title)
         .set("crumbs", crumbs)
         .set("has_parent", flag(!s.path.is_empty()))
@@ -256,7 +268,11 @@ fn build_scope(s: &State) -> Scope {
         .set("account_initials", initials(&s.account_label))
         .set("account_handle", handle)
         .set("account_email", s.account_email.clone())
-        .set("account_server", s.account_server.clone())
+        .set("account_server", s.account_server.clone());
+    match &s.viewer {
+        Some(v) => viewer::extend(base, v),
+        None => base,
+    }
 }
 
 /// Publish the app state to the views. While signing in, the shared sign-in publishes its own data instead.
@@ -275,6 +291,7 @@ fn view_index() -> usize {
         Screen::Browser => IDX_BROWSER,
         Screen::Account => IDX_ACCOUNT,
         Screen::SortSheet => IDX_SORT_SHEET,
+        Screen::Viewer => IDX_VIEWER,
     }
 }
 
@@ -300,6 +317,9 @@ fn on_event(ev: &TapEvent) {
             let next = !STATE.with(|s| s.borrow().descending);
             set_sort(None, Some(next));
         }
+        "open_file" => open_file(ev.item),
+        "close_viewer" => close_viewer(),
+        "download_file" => download_file(),
         "open_account" => set_screen(Screen::Account),
         "close_account" => set_screen(Screen::Browser),
         "sign_out" => sign_out(),
@@ -410,6 +430,125 @@ fn go_up() {
     if moved.is_some() {
         load_folder();
     }
+}
+
+// ── The viewer ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/// The renderer key of a file's preview image.
+fn image_key(id: &str) -> String {
+    format!("drive-{id}")
+}
+
+/// A file row was tapped: open it in the viewer and fetch what it needs to show.
+fn open_file(item: Option<usize>) {
+    let Some(api) = api() else { return };
+    let opened = STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let file = item.and_then(|i| s.files.get(i))?.clone();
+        s.viewer_gen = s.viewer_gen.wrapping_add(1);
+        let gen = s.viewer_gen;
+        let plan = viewer::plan(&file);
+        let preview = match plan {
+            Plan::Nothing(why) => Preview::Message(why.to_string()),
+            _ => Preview::Loading,
+        };
+        s.viewer = Some(Viewer { file: file.clone(), preview, save_status: String::new() });
+        s.screen = Screen::Viewer;
+        Some((file, plan, gen))
+    });
+    let Some((file, plan, gen)) = opened else { return };
+    publish();
+    if matches!(plan, Plan::Nothing(_)) {
+        return;
+    }
+    spawn(async move {
+        let bytes = match plan {
+            Plan::ImageThumbnail => net::thumbnail(&api, &file.id).await,
+            _ => net::download(&api, &file.id).await,
+        };
+        post_ui(move || finish_preview(gen, plan, bytes));
+    });
+}
+
+fn finish_preview(gen: u64, plan: Plan, bytes: Result<Vec<u8>, ApiError>) {
+    if STATE.with(|s| s.borrow().viewer_gen) != gen {
+        return; // the viewer was closed or reopened meanwhile
+    }
+    let preview = match bytes {
+        Err(e) if session_expired(&e) => return begin_sign_in(),
+        Err(e) => {
+            log::warn!("KUBUNO: preview failed: {e}");
+            Preview::Message("Impossible de charger l'aperçu.".into())
+        }
+        Ok(bytes) => match plan {
+            Plan::Text => match viewer::text_of(&bytes) {
+                Some(t) if !t.trim().is_empty() => Preview::Text(t),
+                Some(_) => Preview::Message("Ce fichier est vide.".into()),
+                None => Preview::Message("Ce fichier n'est pas du texte. Téléchargez-le pour l'ouvrir.".into()),
+            },
+            _ => STATE.with(|s| {
+                let id = s.borrow().viewer.as_ref().map(|v| v.file.id.clone()).unwrap_or_default();
+                let key = image_key(&id);
+                register_dynamic_image(&key, &bytes);
+                Preview::Image(key)
+            }),
+        },
+    };
+    STATE.with(|s| {
+        if let Some(v) = s.borrow_mut().viewer.as_mut() {
+            v.preview = preview;
+        }
+    });
+    publish();
+}
+
+fn close_viewer() {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.viewer_gen = s.viewer_gen.wrapping_add(1);
+        if let Some(v) = s.viewer.take() {
+            unregister_dynamic_image(&image_key(&v.file.id));
+        }
+        s.screen = Screen::Browser;
+    });
+    publish();
+}
+
+/// Download the open file and hand it to the shell's save hook.
+fn download_file() {
+    let Some(api) = api() else { return };
+    let Some((file, gen)) = STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let gen = s.viewer_gen;
+        let v = s.viewer.as_mut()?;
+        v.save_status = "Téléchargement…".into();
+        Some((v.file.clone(), gen))
+    }) else { return };
+    publish();
+    spawn(async move {
+        let bytes = net::download(&api, &file.id).await;
+        post_ui(move || finish_download(gen, file, bytes));
+    });
+}
+
+fn finish_download(gen: u64, file: File, bytes: Result<Vec<u8>, ApiError>) {
+    if STATE.with(|s| s.borrow().viewer_gen) != gen {
+        return;
+    }
+    let line = match bytes {
+        Err(e) if session_expired(&e) => return begin_sign_in(),
+        Err(e) => {
+            log::warn!("KUBUNO: download failed: {e}");
+            "Téléchargement impossible. Réessayez.".to_string()
+        }
+        Ok(bytes) => viewer::save(&file.name, &file.mime_type, &bytes),
+    };
+    STATE.with(|s| {
+        if let Some(v) = s.borrow_mut().viewer.as_mut() {
+            v.save_status = line;
+        }
+    });
+    publish();
 }
 
 // ── Account ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -534,6 +673,7 @@ mod tests {
         assert_eq!(VIEWS[IDX_BROWSER], BROWSER);
         assert_eq!(VIEWS[IDX_ACCOUNT], ACCOUNT);
         assert_eq!(VIEWS[IDX_SORT_SHEET], SORT_SHEET);
+        assert_eq!(VIEWS[IDX_VIEWER], VIEWER);
         assert_eq!(VIEWS[SIGNIN_FIRST], kubuno_mobile_signin::SERVER);
         assert_eq!(VIEWS.len(), SIGNIN_FIRST + 3);
     }
@@ -630,5 +770,46 @@ mod tests {
         reset();
         signed_in(testing::test_session(&mock.base));
         testing::wait_until(|| STATE.with(|s| s.borrow().status.contains("réessayer")));
+    }
+
+    #[test]
+    fn opening_a_text_file_shows_its_text_and_a_pdf_says_no_preview() {
+        let _ui = testing::ui_lock();
+        let mock = testing::serve(|_, path, _| match path {
+            "/api/v1/drive/t1/download" => (200, "ligne un
+ligne deux".into()),
+            _ => (404, "{}".into()),
+        });
+        reset();
+        signed_in(testing::test_session(&mock.base));
+        STATE.with(|s| {
+            let mut s = s.borrow_mut();
+            s.gen = s.gen.wrapping_add(1);
+            s.files = vec![file("t1", "notes.txt", "text/plain", 20), file("p1", "doc.pdf", "application/pdf", 99)];
+        });
+        on_event(&tap("open_file", Some(0)));
+        assert_eq!(view_index(), IDX_VIEWER);
+        testing::wait_until(|| STATE.with(|s| matches!(s.borrow().viewer.as_ref().map(|v| v.preview.clone()), Some(Preview::Text(_)))));
+        let scope = STATE.with(|s| build_scope(&s.borrow()));
+        assert_eq!(scope.text("viewer_text"), Some("ligne un
+ligne deux"));
+        assert_eq!(scope.text("viewer_name"), Some("notes.txt"));
+
+        on_event(&tap("download_file", None));
+        testing::wait_until(|| STATE.with(|s| s.borrow().viewer.as_ref().is_some_and(|v| v.save_status.contains("pas encore disponible"))));
+
+        on_event(&tap("close_viewer", None));
+        assert_eq!(view_index(), IDX_BROWSER);
+        on_event(&tap("open_file", Some(1)));
+        let scope = STATE.with(|s| build_scope(&s.borrow()));
+        assert!(scope.text("viewer_status").is_some_and(|t| t.contains("Aucun aperçu")));
+    }
+
+    #[test]
+    fn a_preview_for_a_closed_viewer_is_dropped() {
+        reset();
+        STATE.with(|s| s.borrow_mut().viewer_gen = 5);
+        finish_preview(4, Plan::Text, Ok(b"x".to_vec()));
+        assert!(STATE.with(|s| s.borrow().viewer.is_none()));
     }
 }

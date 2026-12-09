@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Drive · File viewer and details (core-viewer + sheet/Sheets.kt InfoSheet): the file name, a preview (an image, or the
+  beginning of a text file; any other kind says it cannot be shown here), the details (kind, size, modified, created)
+  and the actions (download, close).
+  Data: viewer_name, viewer_meta, viewer_status (+ has_viewer_status), viewer_image (the key of the registered image,
+  + has_viewer_image), viewer_text (+ has_viewer_text), detail_type / detail_size / detail_modified / detail_created,
+  save_status (+ has_save_status: the outcome of the last download). Back runs close_viewer; the download button runs
+  download_file.
+-->
+<Panel xmlns="https://kubuno.com/views" xmlns:x="https://kubuno.com/views/x"
+       Layout="Dock" BackColor="#FFFFFF">
+  <Stack Dock="Top">
+    <Stack Direction="LeftToRight" CrossAlign="Center" Gap="8" Height="56" Padding="8, 0, 12, 0" BackColor="#FFFFFF">
+      <IconButton x:Name="viewer_back" OnClick="close_viewer" Icon="ArrowLeft" Diameter="40" IconSize="22" IconColor="#5F6368"/>
+      <Stack Stack.Fill="true" Gap="0">
+        <Label Text="{Bind viewer_name}" Role="Body" FontWeight="SemiBold" ForeColor="#202124" Overflow="Ellipsis"/>
+        <Label Text="{Bind viewer_meta}" Role="Caption" ForeColor="#80868B" Overflow="Ellipsis"/>
+      </Stack>
+      <IconButton x:Name="viewer_download" OnClick="download_file" Icon="Download" Diameter="40" IconSize="20" IconColor="#5F6368"/>
+    </Stack>
+    <Separator/>
+  </Stack>
+  <ScrollArea Dock="Fill">
+    <Stack Gap="16" Padding="16, 16, 16, 24">
+      <Label x:Name="viewer_status_line" Visible="{Bind has_viewer_status}" Text="{Bind viewer_status}" Role="Body" ForeColor="#5F6368"
+             Overflow="Wrap" TextAlign="TopCenter" Padding="16, 24, 16, 8"/>
+      <Stack Visible="{Bind has_viewer_image}" Image="{Bind viewer_image}" BackColor="#F1F3F4" CornerRadius="8" Height="360"/>
+      <Stack Visible="{Bind has_viewer_text}" BackColor="#F8F9FA" CornerRadius="8" BorderBrush="#E0E0E0" BorderThickness="1" Padding="12, 12, 12, 12">
+        <Label Text="{Bind viewer_text}" Role="Meta" ForeColor="#202124" Overflow="Wrap"/>
+      </Stack>
+      <Label Text="DÉTAILS" Role="Meta" FontWeight="SemiBold" ForeColor="#80868B"/>
+      <Stack Gap="8">
+        <Stack Direction="LeftToRight" Gap="12"><Label Text="Type" Role="Body" ForeColor="#80868B" Width="110"/><Label Stack.Fill="true" Text="{Bind detail_type}" Role="Body" ForeColor="#202124" Overflow="Ellipsis"/></Stack>
+        <Stack Direction="LeftToRight" Gap="12"><Label Text="Taille" Role="Body" ForeColor="#80868B" Width="110"/><Label Stack.Fill="true" Text="{Bind detail_size}" Role="Body" ForeColor="#202124"/></Stack>
+        <Stack Direction="LeftToRight" Gap="12"><Label Text="Modifié" Role="Body" ForeColor="#80868B" Width="110"/><Label Stack.Fill="true" Text="{Bind detail_modified}" Role="Body" ForeColor="#202124"/></Stack>
+        <Stack Direction="LeftToRight" Gap="12"><Label Text="Créé" Role="Body" ForeColor="#80868B" Width="110"/><Label Stack.Fill="true" Text="{Bind detail_created}" Role="Body" ForeColor="#202124"/></Stack>
+      </Stack>
+      <Label Visible="{Bind has_save_status}" Text="{Bind save_status}" Role="Meta" ForeColor="#1A73E8" Overflow="Wrap"/>
+      <Button x:Name="viewer_download_button" Text="Télécharger" Variant="Primary" Size="Lg" OnClick="download_file"/>
+    </Stack>
+  </ScrollArea>
+</Panel>

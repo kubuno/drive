@@ -92,3 +92,17 @@ pub async fn list_files(api: &ApiClient, folder: Option<&str>) -> Result<Vec<Fil
     Ok(parsed.files)
 }
 
+
+/// The largest file the in-app viewer fetches whole (bigger ones are offered for download instead).
+pub const VIEW_MAX_BYTES: i64 = 6 * 1024 * 1024;
+
+/// The bytes of a file (`GET /{id}/download`).
+pub async fn download(api: &ApiClient, id: &str) -> Result<Vec<u8>, ApiError> {
+    let req = ApiRequest::get(format!("{DRIVE}/{id}/download")).timeout(std::time::Duration::from_secs(120));
+    Ok(api.send(req).await?.body)
+}
+
+/// The server-made thumbnail of a file (`GET /{id}/thumbnail`, JPEG or PNG).
+pub async fn thumbnail(api: &ApiClient, id: &str) -> Result<Vec<u8>, ApiError> {
+    Ok(api.send(ApiRequest::get(format!("{DRIVE}/{id}/thumbnail"))).await?.body)
+}
