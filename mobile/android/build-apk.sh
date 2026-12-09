@@ -21,7 +21,7 @@ shell="${KUBUNO_SHELL_DIR:-}"
 if [ -z "$shell" ]; then
   # shellcheck disable=SC2086
   manifest="$(cargo metadata --format-version 1 ${KUBUNO_METADATA_ARGS:-} \
-    | grep -o '"manifest_path":"[^"]*kubuno-mobile-shell-android[/\\][^"/\\]*Cargo.toml"' | head -n 1 \
+    | grep -oE '"manifest_path":"[^"]*kubuno-mobile-shell-android(/|\\\\)Cargo\.toml"' | head -n 1 \
     | sed 's/^"manifest_path":"//; s/"$//; s/\\\\/\//g')"
   [ -n "$manifest" ] || { echo "build-apk: cargo metadata does not list kubuno-mobile-shell-android" >&2; exit 1; }
   shell="$(dirname "$manifest")"
