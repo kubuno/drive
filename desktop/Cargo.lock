@@ -1169,8 +1169,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-app-storage"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "hex",
  "kubuno-desktop-secrets",
@@ -1184,8 +1184,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-controls"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1202,13 +1202,13 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-fonts"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 
 [[package]]
 name = "kubuno-desktop-gfx"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "kurbo",
  "windows",
@@ -1216,8 +1216,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-platform"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "dispatch2",
  "libc",
@@ -1239,8 +1239,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-raster"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "kubuno-desktop-fonts",
  "kubuno-desktop-gfx",
@@ -1257,8 +1257,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-secrets"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "getrandom 0.2.17",
  "hex",
@@ -1273,8 +1273,8 @@ dependencies = [
 
 [[package]]
 name = "kubuno-desktop-ui"
-version = "0.1.8-alpha"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+version = "0.1.9-alpha"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -1310,7 +1310,7 @@ dependencies = [
 [[package]]
 name = "kubuno-drive-desktop-app-controls"
 version = "0.1.0"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "kubuno-desktop-fonts",
  "kubuno-desktop-gfx",
@@ -1385,7 +1385,7 @@ dependencies = [
 [[package]]
 name = "kubuno-drive-desktop-shared"
 version = "0.1.0"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "chrono",
  "crc32fast",
@@ -1434,9 +1434,11 @@ dependencies = [
 [[package]]
 name = "kubuno-render-core"
 version = "0.1.0"
-source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.8-alpha#3e53e65e4c5eab8852ef580994cf6a4c98fa59a1"
+source = "git+https://github.com/kubuno/core?tag=desktop-v0.1.9-alpha#613bccbdeac320e06392d36141f37eb82bc9db03"
 dependencies = [
  "rayon",
+ "skrifa",
+ "tiny-skia",
 ]
 
 [[package]]
