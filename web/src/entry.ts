@@ -41,6 +41,7 @@ import FilesOpenDialog from './dialogs/FilesOpenDialog'
 import DriveImageSource from './pages/DriveImageSource'
 import FilesSaveDialog from './dialogs/FilesSaveDialog'
 import RemoteStoragePanel from './dialogs/RemoteStoragePanel'
+import { loadDriveDemo } from './demo'
 import FilesFolderPickerDialog from './dialogs/FilesFolderPickerDialog'
 import FilesFloatingAudioPlayer from './views/FilesFloatingAudioPlayer'
 import TagInfoSection from './pages/TagInfoSection'
@@ -102,6 +103,9 @@ export function register() {
     moduleId: 'drive',
     items: filesContextMenuItems,
   })
+
+  // Demo flag (hides import-from-URL and remote storages), fetched once.
+  loadDriveDemo()
 
   SlotRegistry.register('topbar-actions',        'drive', FilesStorageGaugeHeader)
   SlotRegistry.register('dashboard-stats-cards', 'drive', FilesDashboardWidget)

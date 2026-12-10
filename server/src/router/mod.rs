@@ -16,6 +16,7 @@ use crate::{
 };
 
 pub fn build(state: AppState) -> Router {
+    let demo_state = state.clone();
     // Routes authentifiées
     let authed = Router::new()
         // Dossiers
@@ -148,6 +149,8 @@ pub fn build(state: AppState) -> Router {
         .route("/uploads/:id/abort",            post(uploads::abort))
         .route("/uploads/:session_id/chunks/:chunk_index", post(uploads::upload_chunk)
                                                             .layer(DefaultBodyLimit::max(state.settings.files.chunk_size as usize)))
+        // Demo mode: prepare the caller's sample files (runs after authentication).
+        .layer(middleware::from_fn_with_state(state.clone(), crate::services::demo::demo_seed))
         .layer(middleware::from_fn_with_state(state.clone(), require_auth))
         // Idempotence des écritures (rejeu offline sans duplication).
         .layer(middleware::from_fn_with_state(state.clone(), crate::middleware::idempotency::idempotency))
@@ -199,6 +202,7 @@ pub fn build(state: AppState) -> Router {
     // Health check (sans auth)
     let system = Router::new()
         .route("/health", get(health::health))
+        .route("/demo",   get(crate::services::demo::info))
         .with_state(state);
 
     Router::new()
@@ -210,6 +214,8 @@ pub fn build(state: AppState) -> Router {
         // Désactiver la limite globale de 2 Mo imposée par axum,
         // remplacée par des limites par route (upload, chunks).
         .layer(DefaultBodyLimit::disable())
+        // Demo mode: refuse import-from-URL and remote storages. No-op otherwise.
+        .layer(middleware::from_fn_with_state(demo_state, crate::services::demo::demo_guard))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
 }

@@ -12,6 +12,7 @@ import { useConfirm } from '@kubuno/sdk'
 import { getRemoteConfig, listSmbShares, updateRemote } from '../services/remotesApi'
 import { ProviderIcon } from '../controls/remoteProviderIcons'
 import { ConfirmDialog } from '@ui'
+import { DemoNotice, useDriveDemo } from '../demo'
 
 // ── Provider catalog ──────────────────────────────────────────────────────────
 
@@ -546,6 +547,7 @@ export default function RemoteStoragePanel() {
   const { t } = useTranslation('drive')
   const { remotesPanelOpen, closeRemotesPanel } = useFilesStore()
   const [showAdd, setShowAdd] = useState(false)
+  const demo = useDriveDemo()
 
   const { data: connections = [], isLoading } = useQuery({
     queryKey: ['remotes'],
@@ -570,7 +572,12 @@ export default function RemoteStoragePanel() {
       resizable
     >
         <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
-          {isLoading ? (
+          {demo ? (
+            <DemoNotice>
+              Remote storages (WebDAV, SFTP, FTP, SMB, NFS, cloud drives) are disabled in the demo:
+              no real account or server can be connected.
+            </DemoNotice>
+          ) : isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 size={24} className="animate-spin text-primary" />
             </div>
@@ -590,7 +597,7 @@ export default function RemoteStoragePanel() {
             </div>
           )}
 
-          {showAdd
+          {demo ? null : showAdd
             ? <ConnectionForm onCancel={() => setShowAdd(false)} onSaved={() => setShowAdd(false)} />
             : (
               <button

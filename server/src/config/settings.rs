@@ -12,6 +12,10 @@ pub struct Settings {
     pub logging:  LoggingSettings,
     #[serde(default)]
     pub embeddings: EmbeddingsSettings,
+    /// Demo mode (env `KUBUNO_DEMO_MODE`, set by the core on a public demo):
+    /// no outbound connection, no remote storage, fictional sample files.
+    #[serde(default)]
+    pub demo_mode: bool,
 }
 
 /// Fournisseur d'embeddings OPTIONNEL (compatible OpenAI). Désactivé par défaut.
@@ -113,6 +117,13 @@ impl Settings {
         // Embeddings (optionnels) - activables aussi via env pour faciliter le déploiement
         if let Ok(v) = std::env::var("KUBUNO_EMBEDDINGS_URL")   { builder = builder.set_override("embeddings.provider_url", v)?; builder = builder.set_override("embeddings.enabled", true)?; }
         if let Ok(v) = std::env::var("KUBUNO_EMBEDDINGS_KEY")   { builder = builder.set_override("embeddings.api_key",  v)?; }
+        // Demo switch handed down by the core (1 / true / yes / on).
+        if let Ok(v) = std::env::var("KUBUNO_DEMO_MODE") {
+            let on = matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
+            builder = builder.set_override("demo_mode", on)?;
+            // Embeddings post file text to an external endpoint: never in the demo.
+            if on { builder = builder.set_override("embeddings.enabled", false)?; }
+        }
         if let Ok(v) = std::env::var("KUBUNO_EMBEDDINGS_MODEL") { builder = builder.set_override("embeddings.model",    v)?; }
 
         builder.build()?.try_deserialize()

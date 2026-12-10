@@ -56,7 +56,8 @@ pub async fn import_from_url(
         s => return Err(FilesError::Validation(format!("Schéma '{s}' non autorisé - http/https uniquement"))),
     }
 
-    // Protection SSRF basique : bloquer les IPs privées
+    // SSRF guard: the host name is checked here, the RESOLVED addresses (and every
+    // redirect hop) are checked again by `guarded_send` right before connecting.
     if let Some(host) = parsed.host_str() {
         block_private_host(host)?;
     }
@@ -65,14 +66,11 @@ pub async fn import_from_url(
 
     // ── HEAD pour obtenir taille + nom ────────────────────────────────────────
 
-    let client = Client::builder()
-        .redirect(reqwest::redirect::Policy::limited(5))
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| FilesError::Internal(anyhow::anyhow!(e)))?;
-
-    let head = client.head(&url).send().await
-        .map_err(|e| FilesError::Remote(format!("HEAD échoué: {e}")))?;
+    let head = guarded_send(reqwest::Method::HEAD, &url).await
+        .map_err(|e| match e {
+            FilesError::Remote(m) => FilesError::Remote(format!("HEAD échoué: {m}")),
+            other => other,
+        })?;
 
     if !head.status().is_success() {
         return Err(FilesError::Remote(format!("Ressource inaccessible ({})", head.status())));
@@ -131,8 +129,11 @@ pub async fn import_from_url(
 
     // ── Téléchargement streaming ───────────────────────────────────────────────
 
-    let resp = client.get(&url).send().await
-        .map_err(|e| FilesError::Remote(format!("GET échoué: {e}")))?;
+    let resp = guarded_send(reqwest::Method::GET, &url).await
+        .map_err(|e| match e {
+            FilesError::Remote(m) => FilesError::Remote(format!("GET échoué: {m}")),
+            other => other,
+        })?;
 
     if !resp.status().is_success() {
         return Err(FilesError::Remote(format!("Téléchargement échoué ({})", resp.status())));
@@ -220,20 +221,98 @@ fn block_private_host(host: &str) -> Result<()> {
     Ok(())
 }
 
+/// `true` for every address a user-chosen URL must never reach: loopback,
+/// private (RFC 1918), link-local, carrier-grade NAT (100.64.0.0/10), unique
+/// local IPv6, multicast, reserved and unspecified ranges. IPv4-mapped IPv6
+/// addresses are judged as the IPv4 address they carry.
 fn is_private_ip(ip: &IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
             let o = v4.octets();
-            // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 127.0.0.0/8
-            o[0] == 10
-                || (o[0] == 172 && o[1] >= 16 && o[1] <= 31)
-                || (o[0] == 192 && o[1] == 168)
-                || (o[0] == 169 && o[1] == 254)
-                || o[0] == 127
-                || o[0] == 0
+            o[0] == 0                                   // 0.0.0.0/8
+                || o[0] == 10                           // 10.0.0.0/8
+                || (o[0] == 100 && (64..=127).contains(&o[1])) // 100.64.0.0/10 CGNAT
+                || o[0] == 127                          // loopback
+                || (o[0] == 169 && o[1] == 254)         // link-local
+                || (o[0] == 172 && (16..=31).contains(&o[1])) // 172.16.0.0/12
+                || (o[0] == 192 && o[1] == 0 && o[2] == 0)    // 192.0.0.0/24
+                || (o[0] == 192 && o[1] == 168)         // 192.168.0.0/16
+                || (o[0] == 198 && (o[1] == 18 || o[1] == 19)) // benchmarking
+                || o[0] >= 224                          // multicast + reserved
         }
-        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unspecified(),
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_private_ip(&IpAddr::V4(v4));
+            }
+            let s = v6.segments();
+            // NAT64 (64:ff9b::/96) carries an IPv4 address in its last 32 bits.
+            if s[0] == 0x64 && s[1] == 0xff9b && s[2..6].iter().all(|x| *x == 0) {
+                let v4 = std::net::Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8);
+                return is_private_ip(&IpAddr::V4(v4));
+            }
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || v6.is_multicast()
+                || (s[0] & 0xfe00) == 0xfc00            // fc00::/7 unique local
+                || (s[0] & 0xffc0) == 0xfe80            // fe80::/10 link-local
+        }
     }
+}
+
+/// Resolves `host:port` and returns the addresses, refusing the request when ANY
+/// of them is private (a name can resolve to several, and a public name can
+/// point at a private address).
+async fn resolve_public(host: &str, port: u16) -> Result<Vec<std::net::SocketAddr>> {
+    if let Ok(ip) = host.trim_matches(|c| c == '[' || c == ']').parse::<IpAddr>() {
+        if is_private_ip(&ip) {
+            return Err(FilesError::Validation("URL vers IP privée non autorisée".into()));
+        }
+        return Ok(vec![std::net::SocketAddr::new(ip, port)]);
+    }
+    let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host, port))
+        .await
+        .map_err(|e| FilesError::Remote(format!("résolution DNS impossible: {e}")))?
+        .collect();
+    if addrs.is_empty() || addrs.iter().any(|a| is_private_ip(&a.ip())) {
+        return Err(FilesError::Validation("URL vers hôte local ou privé non autorisée".into()));
+    }
+    Ok(addrs)
+}
+
+/// Sends a request following up to 5 redirects by hand: every hop is validated
+/// (scheme, host name, resolved addresses) and the connection is pinned to the
+/// addresses that were validated, so DNS cannot change between check and use.
+async fn guarded_send(method: reqwest::Method, url: &str) -> Result<reqwest::Response> {
+    let mut current = url::Url::parse(url).map_err(|_| FilesError::Validation("URL invalide".into()))?;
+    for _ in 0..=5 {
+        match current.scheme() {
+            "http" | "https" => {}
+            s => return Err(FilesError::Validation(format!("Schéma '{s}' non autorisé - http/https uniquement"))),
+        }
+        let host = current.host_str().ok_or_else(|| FilesError::Validation("URL invalide".into()))?.to_string();
+        block_private_host(&host)?;
+        let port = current.port_or_known_default().unwrap_or(80);
+        let addrs = resolve_public(&host, port).await?;
+        let client = Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(std::time::Duration::from_secs(30))
+            .resolve_to_addrs(&host, &addrs)
+            .build()
+            .map_err(|e| FilesError::Internal(anyhow::anyhow!(e)))?;
+        let resp = client.request(method.clone(), current.clone()).send().await
+            .map_err(|e| FilesError::Remote(e.to_string()))?;
+        if resp.status().is_redirection() {
+            let next = resp.headers().get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|l| current.join(l).ok());
+            match next {
+                Some(n) => { current = n; continue; }
+                None => return Err(FilesError::Remote("redirection invalide".into())),
+            }
+        }
+        return Ok(resp);
+    }
+    Err(FilesError::Remote("trop de redirections".into()))
 }
 
 fn extract_content_disposition_filename(headers: &reqwest::header::HeaderMap) -> Option<String> {
@@ -255,4 +334,45 @@ fn extract_content_disposition_filename(headers: &reqwest::header::HeaderMap) ->
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ip(s: &str) -> IpAddr { s.parse().unwrap() }
+
+    #[test]
+    fn private_ranges_are_rejected() {
+        for a in [
+            "0.0.0.0", "10.1.2.3", "100.64.0.1", "100.127.255.254", "127.0.0.1", "169.254.169.254",
+            "172.16.0.1", "172.31.255.255", "192.168.1.1", "198.18.0.1", "224.0.0.1", "255.255.255.255",
+            "::1", "::", "fc00::1", "fd12::1", "fe80::1", "ff02::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1",
+            "64:ff9b::7f00:1",
+        ] {
+            assert!(is_private_ip(&ip(a)), "{a} should be refused");
+        }
+    }
+
+    #[test]
+    fn public_addresses_are_accepted() {
+        for a in ["93.184.216.34", "8.8.8.8", "100.63.255.255", "172.32.0.1", "2606:4700:4700::1111", "::ffff:8.8.8.8"] {
+            assert!(!is_private_ip(&ip(a)), "{a} should be accepted");
+        }
+    }
+
+    #[test]
+    fn local_names_are_rejected() {
+        for h in ["localhost", "printer.local", "db.internal", "nas.lan", "127.0.0.1", "10.0.0.5"] {
+            assert!(block_private_host(h).is_err(), "{h} should be refused");
+        }
+        assert!(block_private_host("example.com").is_ok());
+    }
+
+    #[tokio::test]
+    async fn literal_private_ips_are_refused_before_dns() {
+        assert!(resolve_public("192.168.0.10", 80).await.is_err());
+        assert!(resolve_public("[::1]", 80).await.is_err());
+        assert!(resolve_public("localhost", 80).await.is_err());
+    }
 }

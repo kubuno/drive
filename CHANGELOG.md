@@ -9,6 +9,12 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+### Added
+- **Demo mode** (`KUBUNO_DEMO_MODE=1`, set by the core on a public demo). Importing a file from a URL, remote storage connections (WebDAV, SFTP, FTP, SMB, NFS, cloud drives) and the SMB share listing are refused with HTTP 403 ("Disabled in the demo"), semantic-search embeddings are switched off, the matching menu entries and the remote storage panel are hidden or replaced by a notice, and every user finds a small folder of fictional sample files (`Demo files`) on first access.
+
+### Security
+- Import from a URL now resolves the host name and refuses private, loopback, link-local, carrier-grade NAT and unique-local addresses (IPv4 and IPv6, including IPv4-mapped), checks every redirect hop the same way and connects only to the addresses it validated, so DNS rebinding or a public name pointing at a private address no longer bypasses the guard.
+
 ## [0.1.13] - 2026-12-10
 
 ### Changed

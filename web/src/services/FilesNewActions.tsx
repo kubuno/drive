@@ -8,6 +8,7 @@ import type { MenuItem } from '@ui'
 import { FolderPlus, Upload, FolderInput, Link2, Server } from 'lucide-react'
 import { useFilesStore } from '@kubuno/drive'
 import { ExtensionRegistry, i18n, useModulesStore } from '@kubuno/sdk'
+import { isDriveDemo } from '../demo'
 
 /** Extension point where OTHER modules add entries to Drive's "New" menu -
  *  the data counterpart of the former 'files-new-actions' component slot.
@@ -52,20 +53,27 @@ export function filesNewActionItems(): MenuItem[] {
       icon: <FolderInput size={16} className="text-text-secondary" />,
       onClick: () => files().triggerFolderUpload(),
     },
-    {
-      type: 'action',
-      label: t('actions.import_url'),
-      icon: <Link2 size={16} className="text-text-secondary" />,
-      onClick: () => files().openImportUrl(),
-    },
-    { type: 'separator' },
-    {
-      type: 'action',
-      label: t('actions.remotes'),
-      icon: <Server size={16} className="text-text-secondary" />,
-      onClick: () => files().openRemotesPanel(),
-    },
   ]
+
+  // Demo: importing from a URL and remote storages are disabled server side,
+  // so they are not offered.
+  if (!isDriveDemo()) {
+    items.push(
+      {
+        type: 'action',
+        label: t('actions.import_url'),
+        icon: <Link2 size={16} className="text-text-secondary" />,
+        onClick: () => files().openImportUrl(),
+      },
+      { type: 'separator' },
+      {
+        type: 'action',
+        label: t('actions.remotes'),
+        icon: <Server size={16} className="text-text-secondary" />,
+        onClick: () => files().openRemotesPanel(),
+      },
+    )
+  }
 
   // Contributions of other ACTIVE modules (e.g. office's "New document"),
   // read from the 'drive.new-actions' extension point - same active-module
