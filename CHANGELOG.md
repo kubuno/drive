@@ -9,6 +9,8 @@ number at release time, and CI publishes that section as the GitHub Release note
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-10
+
 ### Added
 - **Demo mode** (`KUBUNO_DEMO_MODE=1`, set by the core on a public demo). Importing a file from a URL, remote storage connections (WebDAV, SFTP, FTP, SMB, NFS, cloud drives) and the SMB share listing are refused with HTTP 403 ("Disabled in the demo"), semantic-search embeddings are switched off, the matching menu entries and the remote storage panel are hidden or replaced by a notice, and every user finds a small folder of fictional sample files (`Demo files`) on first access.
 
@@ -597,7 +599,8 @@ number at release time, and CI publishes that section as the GitHub Release note
   become unreachable behind the header's magnifying-glass search mode; it is pinned
   inline again.
 
-[Unreleased]: https://github.com/kubuno/drive/compare/v0.1.13...HEAD
+[Unreleased]: https://github.com/kubuno/drive/compare/v0.1.14...HEAD
+[0.1.14]: https://github.com/kubuno/drive/releases/tag/v0.1.14
 [0.1.13]: https://github.com/kubuno/drive/releases/tag/v0.1.13
 [0.1.12]: https://github.com/kubuno/drive/releases/tag/v0.1.12
 [0.1.11]: https://github.com/kubuno/drive/releases/tag/v0.1.11
