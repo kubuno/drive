@@ -15,6 +15,9 @@ number at release time, and CI publishes that section as the GitHub Release note
 ### Security
 - Import from a URL now resolves the host name and refuses private, loopback, link-local, carrier-grade NAT and unique-local addresses (IPv4 and IPv6, including IPv4-mapped), checks every redirect hop the same way and connects only to the addresses it validated, so DNS rebinding or a public name pointing at a private address no longer bypasses the guard.
 
+### Fixed
+- `build_kbpkg.sh` no longer fails on Windows (Git Bash) with "Système non pris en charge : Windows_NT": the `OS` environment variable that Windows sets is now recognised (as are MINGW/MSYS/Cygwin `uname` values) and maps to the `windows` target.
+
 ## [0.1.13] - 2026-12-10
 
 ### Changed
